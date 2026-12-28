@@ -5,7 +5,9 @@
 // re-render on every copy/save state change; cards whose props are unchanged skip.
 
 import React, { useState, useMemo } from "react";
-import { buildMLA, buildAPA, segmentsToPlain, isBookChapter } from "../lib/citations.js";
+import { buildMLA, buildAPA, buildBibTeX, segmentsToPlain, isBookChapter } from "../lib/citations.js";
+import { normalizeRecord, createDedupMap } from "../adapters/_shared/normalize.js";
+import { AbstractAdapter } from "../adapters/_shared/base.js";
 import { truncate } from "../lib/helpers.js";
 import { EagleTooltip } from "./EagleTooltip.jsx";
 import { useEagleTooltip } from "../hooks/useEagleTooltip.js";
@@ -16,6 +18,22 @@ import { emitSignal, startResultDwell, SIGNAL } from "../lib/telemetry.js";
 
 const EAGLE_LIBRARY_MSG =
   "Saved! ★ Open your Library to select favourites and export them as BibTeX, RIS, or CSL-JSON.";
+
+// Record → NCR, the shape the export builders (BibTeX/RIS/CSL) expect.
+// Shared with LibraryPanel's file exports (Panels.jsx).
+export function toNCR(item) {
+  if (item._normalized) return item;
+  const sanitized = AbstractAdapter.sanitize(item);
+  const dedupMap = createDedupMap();
+  return normalizeRecord(sanitized, item.source || "library", dedupMap) ?? sanitized;
+}
+
+// First-level copy buttons on every card. BibTeX is built on click, not at render.
+const COPY_FORMATS = [
+  ["mla", "MLA"],
+  ["apa", "APA"],
+  ["bibtex", "BibTeX"],
+];
 
 // libraryCheck — optional (record) → bool, passed only for cards carrying `_editions`
 // (groupResults.collapseEditions) so each nested edition card resolves its own saved state;
@@ -47,6 +65,15 @@ export const ResultCard = React.memo(function ResultCard({ result, index, onCopy
     }
     onToggleLibrary(record);
   };
+  const isCopied = (style) => copied.id === cardId && copied.style === style;
+  const handleCopy = (style) => {
+    const text = style === "mla" ? segmentsToPlain(mlaSegs)
+      : style === "apa" ? segmentsToPlain(apaSegs)
+      : buildBibTeX(toNCR(record));
+    emitSignal(record, SIGNAL.copy_cite, { style });
+    onCopy(text, cardId, style);
+  };
+  const copiedLabel = COPY_FORMATS.find(([style]) => isCopied(style))?.[1];
   // v0.50 — outbound click: signal + start the result-dwell clock (settles when the tab refocuses).
   const handleOpen = (action, meta) => { emitSignal(record, action, meta); startResultDwell(record); };
 
@@ -64,13 +91,13 @@ export const ResultCard = React.memo(function ResultCard({ result, index, onCopy
         )}
         {/* v.17 — type badge for non-article types */}
         {chapter && (
-          <span className="mono-font text-[9px] uppercase tracking-widest bg-stone-200 text-stone-700 px-1.5 py-0.5">
-            chapter
+          <span className="text-xs bg-stone-200 text-stone-700 px-1.5 py-0.5">
+            Chapter
           </span>
         )}
         {!result.isOA && (
-          <span className="mono-font text-[10px] uppercase tracking-widest text-amber-900">
-            may be paywalled
+          <span className="text-xs text-amber-900">
+            May be paywalled
           </span>
         )}
 
@@ -79,24 +106,24 @@ export const ResultCard = React.memo(function ResultCard({ result, index, onCopy
           <button
             onClick={handleToggleLibrary}
             aria-label={isInLibrary ? "Remove from library" : "Save to library"}
-            className="ml-auto flex items-center gap-1.5 transition-all"
+            className="ml-auto flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px]"
             style={{ lineHeight: 1 }}
           >
             <span
               style={{
                 fontSize: "1.5rem",
                 color: isInLibrary ? "#b45309" : "transparent",
-                WebkitTextStroke: isInLibrary ? "0" : "2px #1c1917",
+                WebkitTextStroke: isInLibrary ? "0" : "2px var(--ui-fg)",
                 filter: isInLibrary
                   ? "drop-shadow(0 1px 3px rgba(180,83,9,0.4))"
                   : "none",
-                transition: "all 0.15s ease",
+                transition: "transform 0.15s ease",
               }}
             >
               ★
             </span>
-            <span className="mono-font text-[10px] uppercase tracking-widest text-stone-500">
-              {isInLibrary ? "saved" : "save"}
+            <span className="text-xs text-stone-500">
+              {isInLibrary ? "Saved" : "Save"}
             </span>
           </button>
         )}
@@ -160,7 +187,7 @@ export const ResultCard = React.memo(function ResultCard({ result, index, onCopy
           )}
 
           {(result.journal || result.publisher) && !isChapterInGroup && (
-            <p className="mono-font text-[10px] uppercase tracking-wider text-stone-600 mb-2 break-words">
+            <p className="text-xs text-stone-600 mb-2 break-words">
               {/* For chapters already showing journal as "In: ...", show publisher only */}
               {chapter && result.journal ? result.publisher : (result.journal || result.publisher)}
             </p>
@@ -170,22 +197,22 @@ export const ResultCard = React.memo(function ResultCard({ result, index, onCopy
           {(result.citedBy != null || result.keywords?.length > 0 || result.subjects?.length > 0 || result.language) && (
             <div className="flex flex-wrap gap-1.5 mb-2">
               {result.citedBy != null && result.citedBy > 0 && (
-                <span className="mono-font text-[9px] uppercase tracking-widest bg-amber-100 text-amber-800 px-1.5 py-0.5">
+                <span className="text-xs bg-amber-100 text-amber-800 px-1.5 py-0.5">
                   {result.citedBy.toLocaleString()} {result.source === "IA" ? "downloaded" : "cited"}
                 </span>
               )}
               {result.language && (
-                <span className="mono-font text-[9px] uppercase tracking-widest bg-stone-200 text-stone-600 px-1.5 py-0.5">
+                <span className="text-xs bg-stone-200 text-stone-600 px-1.5 py-0.5">
                   {result.language}
                 </span>
               )}
               {(result.keywords || []).slice(0, 3).map((kw, ki) => (
-                <span key={ki} className="mono-font text-[9px] uppercase tracking-widest bg-stone-100 text-stone-600 px-1.5 py-0.5">
+                <span key={ki} className="text-xs bg-stone-100 text-stone-600 px-1.5 py-0.5">
                   {kw}
                 </span>
               ))}
               {(result.subjects || []).slice(0, 2).map((s, si) => (
-                <span key={si} className="mono-font text-[9px] uppercase tracking-widest bg-emerald-100 text-emerald-800 px-1.5 py-0.5">
+                <span key={si} className="text-xs bg-emerald-100 text-emerald-800 px-1.5 py-0.5">
                   {s}
                 </span>
               ))}
@@ -205,24 +232,41 @@ export const ResultCard = React.memo(function ResultCard({ result, index, onCopy
           href={result.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-block mono-font text-[10px] uppercase tracking-widest text-stone-900 underline-thick hover:text-red-900 transition mb-4 break-all"
+          className="inline-block text-xs text-stone-900 underline-thick hover:text-red-900 transition mb-4 break-all"
           onClick={() => handleOpen(SIGNAL.open_link, { via: "fulltext" })}
         >
           Read full text →
         </a>
       )}
 
-      {/* Citations — MLA + APA */}
+      {/* Copy controls — the group wraps on narrow screens; labels never do. */}
+      <div className="flex flex-wrap gap-2 mb-2">
+        {COPY_FORMATS.map(([style, name]) => (
+          <button
+            key={style}
+            type="button"
+            onClick={() => handleCopy(style)}
+            className="min-h-[44px] min-w-[7rem] px-3 text-xs font-bold whitespace-nowrap border border-stone-400 bg-white text-stone-900 hover:bg-stone-900 hover:text-amber-50 transition"
+          >
+            {isCopied(style) ? "Copied" : `Copy ${name}`}
+          </button>
+        ))}
+        <span className="sr-only" aria-live="polite">
+          {copiedLabel ? `${copiedLabel} citation copied` : ""}
+        </span>
+      </div>
+
+      {/* Citation preview — MLA + APA */}
       <div className="border border-stone-300 bg-white">
         <button
           onClick={() => { if (!citationsOpen) emitSignal(record, SIGNAL.expand_cite); setCitationsOpen((o) => !o); }}
-          className="w-full flex items-center justify-between px-3 py-2 hover:bg-stone-50 transition"
+          className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 hover:bg-stone-50 transition"
           aria-expanded={citationsOpen}
         >
-          <span className="mono-font text-[10px] uppercase tracking-widest text-stone-600">
-            Cite · MLA 9 · APA 7
+          <span className="text-xs text-stone-600">
+            Preview MLA 9 and APA 7
           </span>
-          <span className="mono-font text-[10px] text-stone-400 ml-2">
+          <span className="text-xs text-stone-400 ml-2">
             {citationsOpen ? "↑ hide" : "↓ expand"}
           </span>
         </button>
@@ -230,21 +274,11 @@ export const ResultCard = React.memo(function ResultCard({ result, index, onCopy
         {citationsOpen && (
           <div className="border-t border-stone-200 p-3 space-y-3">
             {[
-              ["MLA 9", mlaSegs, segmentsToPlain(mlaSegs), "mla"],
-              ["APA 7", apaSegs, segmentsToPlain(apaSegs), "apa"],
-            ].map(([label, segs, plain, style], idx) => (
+              ["MLA 9", mlaSegs, "mla"],
+              ["APA 7", apaSegs, "apa"],
+            ].map(([label, segs, style], idx) => (
               <div key={style} className={idx > 0 ? "pt-2 border-t border-stone-200" : ""}>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="mono-font text-[10px] uppercase tracking-widest text-stone-700">
-                    {label}
-                  </span>
-                  <button
-                    onClick={() => { emitSignal(record, SIGNAL.copy_cite, { style }); onCopy(plain, cardId, style); }}
-                    className="mono-font text-[10px] uppercase tracking-widest text-stone-700 hover:text-red-900 transition"
-                  >
-                    {copied.id === cardId && copied.style === style ? "✓ Copied" : "Copy"}
-                  </button>
-                </div>
+                <p className="text-xs text-stone-700 mb-1">{label}</p>
                 <p className="text-xs md:text-sm text-stone-800 leading-relaxed break-words">
                   {segs.map((s, j) =>
                     s.italic ? <em key={j}>{s.text}</em> : <span key={j}>{s.text}</span>
@@ -262,10 +296,10 @@ export const ResultCard = React.memo(function ResultCard({ result, index, onCopy
         <div className="border border-t-0 border-stone-300 bg-white">
           <button
             onClick={() => setEditionsOpen((o) => !o)}
-            className="w-full flex items-center justify-between px-3 py-2 hover:bg-stone-50 transition"
+            className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 hover:bg-stone-50 transition"
             aria-expanded={editionsOpen}
           >
-            <span className="mono-font text-[10px] uppercase tracking-widest text-stone-600">
+            <span className="text-xs text-stone-600">
               {editions.length} {editionsLabel} edition{editions.length !== 1 ? "s" : ""}
               {editions.some((e) => e.year) && (
                 <span className="text-stone-400">
@@ -273,7 +307,7 @@ export const ResultCard = React.memo(function ResultCard({ result, index, onCopy
                 </span>
               )}
             </span>
-            <span className="mono-font text-[10px] text-stone-400 ml-2">
+            <span className="text-xs text-stone-400 ml-2">
               {editionsOpen ? "↑ hide" : "↓ expand"}
             </span>
           </button>

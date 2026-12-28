@@ -11,13 +11,13 @@ import { MODEL_SIZE_MB } from "../lib/semantic.js";
 function Toggle({ label, value, onChange }) {
   return (
     <div className="flex items-center justify-between gap-3 py-1.5">
-      <span className="mono-font text-[10px] uppercase tracking-widest text-stone-600">{label}</span>
+      <span className="text-xs text-stone-600">{label}</span>
       <div className="flex gap-1">
         {[[true, "On"], [false, "Off"]].map(([val, lbl]) => (
           <button
             key={String(val)}
             onClick={() => onChange(val)}
-            className={`mono-font text-[9px] uppercase tracking-widest px-2 py-1 border transition ${
+            className={`text-xs min-h-[44px] min-w-[44px] px-2 border transition ${
               !!value === val
                 ? "bg-stone-900 text-amber-50 border-stone-900"
                 : "bg-transparent text-stone-500 border-stone-300 hover:border-stone-600 hover:text-stone-800"
@@ -43,7 +43,7 @@ export function SearchControls({ settings, onSave, onOpenSettings }) {
       <div className="flex items-center justify-between mt-1">
         <button
           onClick={() => setOpen(o => !o)}
-          className="mono-font text-[10px] uppercase tracking-widest text-stone-500 hover:text-stone-900 transition flex items-center gap-1"
+          className="text-xs text-stone-500 hover:text-stone-900 transition flex items-center gap-1 min-h-[44px]"
         >
           <span>{open ? "▾" : "▸"}</span> Search settings
         </button>
@@ -54,13 +54,13 @@ export function SearchControls({ settings, onSave, onOpenSettings }) {
           {/* Result layout — moved here from Settings (v.37). Unified interleaves across
               all sources; Source view groups per database for per-adapter auditing. */}
           <div className="flex items-center justify-between gap-3 py-1.5">
-            <span className="mono-font text-[10px] uppercase tracking-widest text-stone-600">Result layout</span>
+            <span className="text-xs text-stone-600">Result layout</span>
             <div className="flex gap-1">
               {[["unified", "Unified"], ["source", "Source"]].map(([val, lbl]) => (
                 <button
                   key={val}
                   onClick={() => upd({ viewMode: val })}
-                  className={`mono-font text-[9px] uppercase tracking-widest px-2 py-1 border transition ${
+                  className={`text-xs min-h-[44px] min-w-[44px] px-2 border transition ${
                     view === val
                       ? "bg-stone-900 text-amber-50 border-stone-900"
                       : "bg-transparent text-stone-500 border-stone-300 hover:border-stone-600 hover:text-stone-800"
@@ -75,14 +75,14 @@ export function SearchControls({ settings, onSave, onOpenSettings }) {
           <Toggle label="Author search" value={s.authorSearch} onChange={v => upd({ authorSearch: v })} />
 
           <Toggle label="Semantic search" value={s.semanticSearch} onChange={v => upd({ semanticSearch: v })} />
-          <p className="mono-font text-[9px] text-stone-500 leading-snug -mt-0.5 pb-1">
+          <p className="text-xs text-stone-500 leading-snug pb-1">
             Orders results by meaning, on your device. First use downloads a {MODEL_SIZE_MB} MB model once.
             English queries only.
           </p>
 
           {/* v0.50 — search data capture opt-out (default on; defaults.js `telemetry`). */}
           <Toggle label="Share searches" value={s.telemetry !== false} onChange={v => upd({ telemetry: v })} />
-          <p className="mono-font text-[9px] text-stone-500 leading-snug -mt-0.5 pb-1">
+          <p className="text-xs text-stone-500 leading-snug pb-1">
             Sends your searches and which results you open, copy or save to improve ranking.
             {" "}<a href="/legal/privacy.html" className="underline">Privacy</a>.
           </p>
@@ -90,7 +90,7 @@ export function SearchControls({ settings, onSave, onOpenSettings }) {
           <div className="pt-2 mt-1 border-t border-stone-200">
             <button
               onClick={onOpenSettings}
-              className="mono-font text-[10px] uppercase tracking-widest text-stone-600 hover:text-stone-900 transition underline"
+              className="text-xs text-stone-600 hover:text-stone-900 transition underline min-h-[44px]"
             >
               All settings →
             </button>

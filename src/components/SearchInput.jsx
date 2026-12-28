@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { SEARCH_PLACEHOLDER_ITEMS } from "../constants/app.js";
 
-export function SearchInput({ query, onChange, onSearch, inputRef }) {
+export function SearchInput({ query, onChange, onSearch, inputRef, sourceCount, totalSources }) {
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
 
   // Cycle placeholder every 3.5 s — only visible when input is empty
@@ -49,8 +49,8 @@ export function SearchInput({ query, onChange, onSearch, inputRef }) {
           Search →
         </button>
       </div>
-      <p className="mono-font text-[10px] uppercase tracking-widest text-stone-500 mt-2">
-        All sources queried in parallel · zero AI tokens
+      <p className="text-xs text-stone-600 mt-2">
+        Searches {sourceCount} of {totalSources} sources at once. No AI tokens.
       </p>
     </div>
   );
