@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>About OpenCITE: open research search with citations</title>
+<meta name="description" content="OpenCITE is a meta-search over open-access scholarly databases, museums, libraries and archives, run by Lost Pacific LLC. See how it works and what it searches." />
+<link rel="canonical" href="https://citation.today/about.html" />
+<link rel="icon" href="/favicon.ico" />
+<style>
+  :root { --bg:#fdf8ee; --fg:#1c1917; --muted:#57534e; --rule:#a8a29e; --accent:#7f1d1d; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#1c1917; --fg:#f5f0e6; --muted:#c7bfb2; --rule:#57534e; --accent:#fca5a5; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 "Mulish", system-ui, sans-serif; }
+  main { max-width: 42rem; margin: 0 auto; padding: 2.5rem 1rem 4rem; }
+  h1 { font-size:1.6rem; margin:0 0 .25rem; text-wrap: balance; }
+  h2 { font-size:1.05rem; margin:2rem 0 .5rem; text-transform: uppercase; letter-spacing:.08em; }
+  .meta { color:var(--muted); font: 12px/1.5 "JetBrains Mono", ui-monospace, monospace; letter-spacing:.06em; text-transform: uppercase; }
+  a { color:var(--accent); }
+  nav { border-top:1px solid var(--rule); margin-top:3rem; padding-top:1rem; font: 12px/1.6 "JetBrains Mono", ui-monospace, monospace; letter-spacing:.06em; text-transform: uppercase; display:flex; gap:1rem; flex-wrap:wrap; }
+  h2 { text-wrap: balance; }
+  ul { padding-left:1.2rem; }
+</style>
+</head>
+<body>
+<main>
+  <p class="meta">OpenCITE · About</p>
+  <h1>About OpenCITE</h1>
+  <p>OpenCITE is a meta-search over third-party open-access scholarly, library, museum and archive databases. It runs at <a href="/">citation.today</a> as a website, and as a paid API and MCP server for AI agents. It is built for citizen scholars, independent researchers and the AI assistants they work with.</p>
+
+  <h2>Who operates it</h2>
+  <p>OpenCITE is operated by Lost Pacific LLC. For support, billing, privacy or takedown requests, use the <a href="/legal/contact.html">contact page</a>.</p>
+
+  <h2>How it works</h2>
+  <ul>
+    <li>A search is sent to several sources in parallel.</li>
+    <li>Duplicate records are merged, first by DOI and then by title.</li>
+    <li>Results keep each source's own order, with scholarly sources first. An optional Semantic search setting reorders them on your device.</li>
+    <li>Web results offer MLA 9 and APA 7 citations. Items saved to your Library export as BibTeX, RIS or CSL-JSON.</li>
+  </ul>
+  <p>OpenCITE relays metadata and links. It does not own the underlying records and does not guarantee that they are complete or accurate. It does not judge whether a paper's findings are true.</p>
+
+  <h2>Sources searched</h2>
+  <p>On the website, four core sources are on by default: OpenAlex, Crossref, DOAJ and Curated Journals. Other sources can be switched on in Settings:</p>
+  <ul>
+    <li><strong>Science and books:</strong> NCBI, OAPEN, OpenEdition, Open Library.</li>
+    <li><strong>Museums, libraries and archives:</strong> Europeana, DPLA, Smithsonian, Rijksmuseum, Internet Archive, BnF Catalogue, BnF Gallica, Library of Congress, Chronicling America, ONB / ANNO, Northwestern Digital, Princeton DPUL, Wikidata.</li>
+    <li><strong>With your own key:</strong> CORE, NDLI.</li>
+  </ul>
+  <p>The API searches a subset of these. Sources can be added, changed or removed, and any one of them may fail to answer a given search. See <a href="/docs/licensing.html">source licensing</a>.</p>
+
+  <h2>For developers and AI agents</h2>
+  <p>The REST API and MCP server are described in the <a href="/docs/">API documentation</a>. Common questions are answered in the <a href="/faq.html">FAQ</a>.</p>
+  <nav>
+    <a href="/">Home</a>
+    <a href="/about.html">About</a>
+    <a href="/faq.html">FAQ</a>
+    <a href="/docs/">API docs</a>
+    <a href="/legal/terms.html">Terms</a>
+    <a href="/legal/privacy.html">Privacy</a>
+    <a href="/legal/contact.html">Contact</a>
+  </nav>
+</main>
+</body>
+</html>

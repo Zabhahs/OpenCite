@@ -15,18 +15,33 @@ const PROVIDERS = [
 
 const TOOLTIP_KEY = "opencite_sync_tooltip_dismissed";
 
+// Nav controls: 44px hit area around the same small text, plus a visible keyboard focus ring.
+const FOCUS_RING = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-current";
+const NAV_CONTROL = `inline-flex items-center min-h-[44px] mono-font text-xs uppercase tracking-widest text-stone-600 hover:text-red-900 transition ${FOCUS_RING}`;
+
 function AuthButton() {
   const { user, status, signIn, signOut } = useAuth();
   const [open, setOpen]       = useState(false);
   const [tooltip, setTooltip] = useState(false);
   const ref = useRef(null);
 
+  // Shown at most once: the flag is written when the tooltip appears, not only on dismissal.
   useEffect(() => {
-    if (status === "unauthenticated" && !localStorage.getItem(TOOLTIP_KEY)) {
-      const t = setTimeout(() => setTooltip(true), 3000);
-      return () => clearTimeout(t);
-    }
+    if (status !== "unauthenticated") return;
+    try { if (localStorage.getItem(TOOLTIP_KEY)) return; } catch { return; }
+    const t = setTimeout(() => {
+      try { localStorage.setItem(TOOLTIP_KEY, "1"); } catch {}
+      setTooltip(true);
+    }, 3000);
+    return () => clearTimeout(t);
   }, [status]);
+
+  useEffect(() => {
+    if (!tooltip) return;
+    const onKey = (e) => { if (e.key === "Escape") setTooltip(false); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [tooltip]);
 
   useEffect(() => {
     if (!open) return;
@@ -38,7 +53,7 @@ function AuthButton() {
   }, [open]);
 
   const dismissTooltip = () => {
-    localStorage.setItem(TOOLTIP_KEY, "1");
+    try { localStorage.setItem(TOOLTIP_KEY, "1"); } catch {}
     setTooltip(false);
   };
 
@@ -51,13 +66,11 @@ function AuthButton() {
     <span className="mono-font text-xs uppercase tracking-widest text-stone-400 select-none">↳ …</span>
   );
 
-  const navBtn = "mono-font text-xs uppercase tracking-widest text-stone-600 hover:text-red-900 transition";
-
   if (status === "authenticated") {
     const firstName = (user.name ?? "").split(" ")[0] || "user";
     return (
       <div className="relative" ref={ref}>
-        <button onClick={() => setOpen(o => !o)} className={navBtn}>
+        <button onClick={() => setOpen(o => !o)} className={NAV_CONTROL}>
           ● {firstName}
         </button>
         {open && (
@@ -76,26 +89,35 @@ function AuthButton() {
 
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => { dismissTooltip(); setOpen(o => !o); }} className={navBtn}>
+      <button onClick={() => { dismissTooltip(); setOpen(o => !o); }} className={NAV_CONTROL}>
         ↳ sign in
       </button>
 
       {tooltip && !open && (
-        <div className="absolute right-0 top-full mt-2 z-50 bg-white border-2 border-stone-900 w-[260px] p-4 shadow-sm">
+        <div className="hidden sm:block absolute right-0 top-full mt-2 z-50 bg-white border-2 border-stone-900 w-[260px] p-4 shadow-sm">
           <p className="display-font text-sm text-stone-800 leading-snug mb-3">
             Sign in to sync your favourites and search history across devices!
           </p>
-          <button
-            onClick={handleOk}
-            className="mono-font text-xs uppercase tracking-widest bg-stone-900 text-amber-50 px-4 py-2 hover:bg-red-900 transition"
-          >
-            OK — sign in
-          </button>
+          <div className="flex items-center gap-4">
+            <button
+              onClick={handleOk}
+              className={`min-h-[44px] mono-font text-xs uppercase tracking-widest bg-stone-900 text-amber-50 px-4 py-2 hover:bg-red-900 transition ${FOCUS_RING}`}
+            >
+              Sign in
+            </button>
+            <button type="button" onClick={dismissTooltip} className={NAV_CONTROL}>
+              Close
+            </button>
+          </div>
         </div>
       )}
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 z-50 bg-white border-2 border-stone-900 min-w-[140px]">
+        <div className="absolute right-0 top-full mt-2 z-50 bg-white border-2 border-stone-900 w-[220px]">
+          {/* The explanation the old first-visit modal carried. */}
+          <p className="display-font text-xs text-stone-700 leading-snug px-4 py-3 border-b border-stone-200">
+            Sign in to sync your saved library and search history. Search works without an account.
+          </p>
           {PROVIDERS.map(p => (
             <button
               key={p.id}
@@ -143,7 +165,7 @@ function CreditsChip() {
 
 // ---------- Header ----------
 
-export function Header({ adapters, onLibrary, onHistory, onSettings, onPlans, onDevelopers, onLogoClick, libraryCount, historyCount, admin }) {
+export function Header({ adapters, totalSources, onAddSources, onLibrary, onHistory, onSettings, onPlans, onDevelopers, onLogoClick, libraryCount, historyCount, admin }) {
   const [shaking, setShaking] = useState(false);
 
   const handleEagleClick = () => {
@@ -152,29 +174,29 @@ export function Header({ adapters, onLibrary, onHistory, onSettings, onPlans, on
 
   return (
     <header className="mb-10 md:mb-14">
-      <div className="flex items-baseline justify-between mb-2">
+      <div className="flex items-center justify-between mb-2">
         <span className="mono-font text-xs uppercase tracking-[0.3em] text-stone-600">
           {APP_VERSION} / {APP_NAME.toLowerCase()}
         </span>
-        <div className="flex items-center gap-4 flex-wrap">
-          <button onClick={onLibrary} className="mono-font text-xs uppercase tracking-widest text-stone-600 hover:text-red-900 transition">
+        <div className="flex items-center gap-x-4 flex-wrap">
+          <button onClick={onLibrary} className={NAV_CONTROL}>
             ★ library{libraryCount > 0 ? ` (${libraryCount})` : ""}
           </button>
-          <button onClick={onHistory} className="mono-font text-xs uppercase tracking-widest text-stone-600 hover:text-red-900 transition">
+          <button onClick={onHistory} className={NAV_CONTROL}>
             ↻ history{historyCount > 0 ? ` (${historyCount})` : ""}
           </button>
-          <button onClick={onPlans} className="mono-font text-xs uppercase tracking-widest text-stone-600 hover:text-red-900 transition">
+          <button onClick={onPlans} className={NAV_CONTROL}>
             ◇ plans
           </button>
-          <button onClick={onDevelopers} className="mono-font text-xs uppercase tracking-widest text-stone-600 hover:text-red-900 transition">
+          <button onClick={onDevelopers} className={NAV_CONTROL}>
             ⌥ developers
           </button>
           <CreditsChip />
-          <button onClick={onSettings} className="mono-font text-xs uppercase tracking-widest text-stone-600 hover:text-red-900 transition">
+          <button onClick={onSettings} className={NAV_CONTROL}>
             ⚙ settings
           </button>
           {admin && (
-            <a href="#/admin/console" className="mono-font text-xs uppercase tracking-widest text-stone-600 hover:text-red-900 transition">
+            <a href="#/admin/console" className={NAV_CONTROL}>
               ⚗ admin
             </a>
           )}
@@ -206,24 +228,24 @@ export function Header({ adapters, onLibrary, onHistory, onSettings, onPlans, on
           A meta-search across free, open-access scholarly databases. Citations ready to paste.
         </p>
 
-        {/* Adapter ticker — loops seamlessly, pauses on hover */}
-        <div
-          className="overflow-hidden"
-          style={{
-            maskImage: "linear-gradient(to right, transparent, black 4%, black 96%, transparent)",
-            WebkitMaskImage: "linear-gradient(to right, transparent, black 4%, black 96%, transparent)",
-          }}
-        >
-          <div className="ticker-track">
-            {[...adapters, ...adapters].map((a, i) => (
-              <span
-                key={i}
-                className={`mono-font text-[10px] uppercase tracking-widest ${a.color.bg} ${a.color.text} px-2 py-1 shrink-0`}
-              >
-                {a.name}
-              </span>
-            ))}
-          </div>
+        {/* The sources a search will query now, not the whole catalogue. */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-stone-600">
+            Search covers {adapters.length} of {totalSources} sources:
+          </span>
+          {adapters.map(a => (
+            <span
+              key={a.id}
+              className={`mono-font text-xs uppercase tracking-widest ${a.color.bg} ${a.color.text} px-2 py-1`}
+            >
+              {a.name}
+            </span>
+          ))}
+          {onAddSources && adapters.length < totalSources && (
+            <button type="button" onClick={onAddSources} className={`min-h-[44px] text-xs text-stone-600 underline hover:text-red-900 ${FOCUS_RING}`}>
+              Add more sources
+            </button>
+          )}
         </div>
       </div>
     </header>
@@ -261,38 +283,16 @@ export function Footer({ onDevelopers }) {
         <a href="/legal/privacy.html" className="underline hover:text-red-900">Privacy</a>
         <a href="/legal/refunds.html" className="underline hover:text-red-900">Refunds</a>
         <a href="/legal/contact.html" className="underline hover:text-red-900">Contact</a>
+        {/* Replaces the floating Ko-fi widget: a plain link, no third-party script. */}
+        <a href="https://ko-fi.com/L3L31YYTKM" target="_blank" rel="noopener noreferrer" className={`text-xs normal-case tracking-normal underline hover:text-red-900 ${FOCUS_RING}`}>Support on Ko-fi</a>
       </p>
     </footer>
   );
 }
 
-// ---------- KofiOverlay ----------
-
-export function KofiOverlay() {
-  useEffect(() => {
-    if (document.getElementById("kofi-overlay-script")) return;
-    const script = document.createElement("script");
-    script.id = "kofi-overlay-script";
-    script.src = "https://storage.ko-fi.com/cdn/scripts/overlay-widget.js";
-    script.async = true;
-    script.onload = () => {
-      if (window.kofiWidgetOverlay) {
-        window.kofiWidgetOverlay.draw("313mitra", {
-          "type": "floating-chat",
-          "floating-chat.donateButton.text": "Support me",
-          "floating-chat.donateButton.background-color": "#00b9fe",
-          "floating-chat.donateButton.text-color": "#fff",
-        });
-      }
-    };
-    document.body.appendChild(script);
-  }, []);
-
-  return null;
-}
-
 // ---------- AuthModal ----------
-// Shown on first visit (2s delay) and again after 3 searches if unauthenticated.
+// Shown after 3 typed searches if unauthenticated, or when a paid action needs sign-in.
+// Never opens on page load.
 // Dismissed by signing in or clicking "Continue anonymously".
 // Once dismissed, localStorage key 'opencite_auth_prompted' prevents re-showing.
 

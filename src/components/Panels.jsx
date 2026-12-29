@@ -5,25 +5,16 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { TAG_VOCAB, ADAPTER_CATEGORY } from "../constants/vocabulary.js";
 import { DEFAULT_CURATED_JOURNALS, REGION_ORDER } from "../constants/defaults.js";
-import { ResultCard } from "./ResultCard.jsx";
+import { ResultCard, toNCR } from "./ResultCard.jsx";
 import { libraryKey } from "../lib/library.js";
 import {
   buildMLA, buildAPA, segmentsToPlain,
   buildBibTeX, buildRIS, buildCSL,
 } from "../lib/citations.js";
-import { normalizeRecord, createDedupMap } from "../adapters/_shared/normalize.js";
-import { AbstractAdapter } from "../adapters/_shared/base.js";
 import { getDebugLog, downloadDebugLog, clearDebugLog } from "../lib/log.js";
 import { SUBSCRIPTION_PLANS, CREDIT_PACKS, COVERAGE_NOTE, SUBSCRIPTIONS_ENABLED, FREE_TIER_NOTE, isPaidPlan } from "../constants/pricing.js";
 import { FREE_WEB_DAILY_SEARCHES } from "../lib/searchQuota.js";
 import { createCheckoutSession, openBillingPortal } from "../lib/checkout.js";
-
-function toNCR(item) {
-  if (item._normalized) return item;
-  const sanitized = AbstractAdapter.sanitize(item);
-  const dedupMap = createDedupMap();
-  return normalizeRecord(sanitized, item.source || "library", dedupMap) ?? sanitized;
-}
 
 function downloadFile(content, filename, mimeType) {
   const blob = new Blob([content], { type: `${mimeType};charset=utf-8` });
@@ -121,7 +112,7 @@ export function SourcesPanel({ adapters, settings, isEnabled, onToggle }) {
         <div className="space-y-1">
           {core.map(a => (
             <div key={a.id} className="flex items-center gap-2 text-sm">
-              <span className={`mono-font text-[10px] uppercase tracking-widest ${a.color.bg} ${a.color.text} px-2 py-0.5`}>{a.name}</span>
+              <span className={`text-xs ${a.color.bg} ${a.color.text} px-2 py-0.5`}>{a.name}</span>
               <span className="text-stone-600">{a.tagline}</span>
             </div>
           ))}
@@ -135,7 +126,7 @@ export function SourcesPanel({ adapters, settings, isEnabled, onToggle }) {
             <details key={region} className="group border border-stone-300 bg-white/40">
               <summary className="cursor-pointer list-none flex items-center justify-between p-3 hover:bg-stone-100/60 transition">
                 <span className="display-font font-bold text-stone-900">{TAG_VOCAB.region[region]}</span>
-                <span className="mono-font text-[10px] uppercase tracking-widest text-stone-600">
+                <span className="text-xs text-stone-600">
                   {groups[region].filter(isEnabled).length}/{groups[region].length} on{" "}
                   <span className="ml-2 inline-block group-open:rotate-180 transition">▾</span>
                 </span>
@@ -147,23 +138,26 @@ export function SourcesPanel({ adapters, settings, isEnabled, onToggle }) {
                   return (
                     <div key={a.id} className="flex items-start gap-3">
                       <button onClick={() => onToggle(a.id)}
-                        className={`shrink-0 mt-1 w-10 h-5 rounded-full transition relative ${enabled ? "bg-stone-900" : "bg-stone-300"}`}
-                        aria-label={enabled ? `Disable ${a.name}` : `Enable ${a.name}`}>
-                        <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-all ${enabled ? "left-5" : "left-0.5"}`} />
+                        role="switch" aria-checked={enabled}
+                        className="shrink-0 w-11 h-11 flex items-center justify-center"
+                        aria-label={a.name}>
+                        <span className={`block w-10 h-5 rounded-full relative ${enabled ? "bg-stone-900" : "bg-stone-300"}`}>
+                          <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${enabled ? "translate-x-5" : "translate-x-0"}`} />
+                        </span>
                       </button>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-baseline gap-2 flex-wrap">
-                          <span className={`mono-font text-[10px] uppercase tracking-widest ${a.color.bg} ${a.color.text} px-2 py-0.5`}>{a.name}</span>
+                          <span className={`text-xs ${a.color.bg} ${a.color.text} px-2 py-0.5`}>{a.name}</span>
                           {a.needsKey && (
-                            <span className={`mono-font text-[9px] uppercase tracking-widest px-1.5 py-0.5 ${needsKeyMissing ? "bg-red-100 text-red-900" : "bg-yellow-100 text-yellow-900"}`}>
-                              {needsKeyMissing ? "key missing" : "needs key"}
+                            <span className={`text-xs px-1.5 py-0.5 ${needsKeyMissing ? "bg-red-100 text-red-900" : "bg-yellow-100 text-yellow-900"}`}>
+                              {needsKeyMissing ? "Key missing" : "Needs key"}
                             </span>
                           )}
                         </div>
                         <p className="text-xs text-stone-700 mt-1">{a.tagline}</p>
                         <div className="flex flex-wrap gap-1 mt-1">
-                          {(a.contentType || []).map(ct => <span key={ct} className="mono-font text-[9px] uppercase tracking-widest bg-stone-200 text-stone-700 px-1.5 py-0.5">{TAG_VOCAB.contentType[ct] || ct}</span>)}
-                          {(a.archiveType || []).map(at => <span key={at} className="mono-font text-[9px] uppercase tracking-widest bg-amber-100 text-amber-900 px-1.5 py-0.5">{TAG_VOCAB.archiveType[at] || at}</span>)}
+                          {(a.contentType || []).map(ct => <span key={ct} className="text-xs bg-stone-200 text-stone-700 px-1.5 py-0.5">{TAG_VOCAB.contentType[ct] || ct}</span>)}
+                          {(a.archiveType || []).map(at => <span key={at} className="text-xs bg-amber-100 text-amber-900 px-1.5 py-0.5">{TAG_VOCAB.archiveType[at] || at}</span>)}
                         </div>
                       </div>
                     </div>
@@ -198,7 +192,7 @@ export function PricingPanel({ currentPlan = "free", isAuthenticated = false, on
     const res = await open();
     if (res?.url) { window.location.assign(res.url); return; } // leaving the page
     setBusy(null);
-    setNotice(res?.error || "Couldn't reach Stripe — please try again.");
+    setNotice(res?.error || "Couldn't reach Stripe. Please try again.");
   };
 
   const handleSubscribe = (plan) => goStripe(plan.id, () => createCheckoutSession({ plan: plan.id }));
@@ -222,7 +216,7 @@ export function PricingPanel({ currentPlan = "free", isAuthenticated = false, on
         </div>
       )}
       <p className="text-xs text-stone-600 mb-5">
-        {FREE_TIER_NOTE} API credits work in the API and MCP server — the same search, citations and ID
+        {FREE_TIER_NOTE} API credits work in the API and MCP server, with the same search, citations and ID
         resolution, called from your code or your AI assistant.
         {onDevelopers && <> <button type="button" onClick={onDevelopers} className="underline hover:text-red-900">Get an API key →</button></>}
       </p>
@@ -231,7 +225,7 @@ export function PricingPanel({ currentPlan = "free", isAuthenticated = false, on
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border border-stone-300 bg-white px-4 py-3">
           <p className="text-xs text-stone-700">Cancel your subscription, update your card, or download invoices and receipts.</p>
           <button type="button" onClick={handleManage} disabled={busy === "portal"}
-            className="mono-font text-[10px] uppercase tracking-widest border border-stone-700 text-stone-700 px-4 py-2 hover:bg-stone-900 hover:text-amber-50 hover:border-stone-900 transition disabled:opacity-50 disabled:cursor-wait">
+            className="text-xs border border-stone-700 text-stone-700 px-4 py-2 hover:bg-stone-900 hover:text-amber-50 hover:border-stone-900 transition disabled:opacity-50 disabled:cursor-wait">
             {busy === "portal" ? "Opening…" : "Manage billing"}
           </button>
         </div>
@@ -247,14 +241,14 @@ export function PricingPanel({ currentPlan = "free", isAuthenticated = false, on
               <div className="flex items-baseline justify-between mb-1 gap-2">
                 <span className="display-font font-bold text-lg text-stone-900">{plan.label}</span>
                 {isCurrent
-                  ? <span className="mono-font text-[9px] uppercase tracking-widest bg-amber-200 text-amber-900 px-2 py-0.5">Current</span>
-                  : plan.highlight && <span className="mono-font text-[9px] uppercase tracking-widest bg-stone-900 text-amber-50 px-2 py-0.5">Popular</span>}
+                  ? <span className="text-xs bg-amber-200 text-amber-900 px-2 py-0.5">Current</span>
+                  : plan.highlight && <span className="text-xs bg-stone-900 text-amber-50 px-2 py-0.5">Popular</span>}
               </div>
               <div className="flex items-baseline gap-1 mb-1">
                 <span className="display-font font-black text-3xl text-stone-900">{plan.price}</span>
-                <span className="mono-font text-[10px] uppercase tracking-widest text-stone-500">{plan.cadence}</span>
+                <span className="text-xs text-stone-500">{plan.cadence}</span>
               </div>
-              <p className="mono-font text-[10px] uppercase tracking-widest text-stone-500 mb-3">{plan.tagline}</p>
+              <p className="text-xs text-stone-500 mb-3">{plan.tagline}</p>
               <ul className="space-y-1.5 mb-4 flex-1">
                 {plan.features.map((f, i) => (
                   <li key={i} className="flex items-start gap-2 text-xs text-stone-700">
@@ -264,12 +258,12 @@ export function PricingPanel({ currentPlan = "free", isAuthenticated = false, on
               </ul>
               {isCurrent ? (
                 <button onClick={handleManage} disabled={busy === "portal"}
-                  className="mono-font text-[11px] uppercase tracking-widest px-4 py-3 border border-dashed border-stone-400 text-stone-600 hover:border-stone-900 hover:text-stone-900 transition disabled:opacity-50 disabled:cursor-wait">
+                  className="text-xs px-4 py-3 border border-dashed border-stone-400 text-stone-600 hover:border-stone-900 hover:text-stone-900 transition disabled:opacity-50 disabled:cursor-wait">
                   {busy === "portal" ? "Opening…" : "Your plan · Manage"}
                 </button>
               ) : (
                 <button onClick={() => (subscribed ? handleManage() : handleSubscribe(plan))} disabled={busy === plan.id || busy === "portal"}
-                  className={`mono-font text-[11px] uppercase tracking-widest px-4 py-3 transition disabled:opacity-50 disabled:cursor-wait ${plan.highlight ? "bg-stone-900 text-amber-50 hover:bg-red-900" : "border-2 border-stone-900 text-stone-900 hover:bg-stone-900 hover:text-amber-50"}`}>
+                  className={`text-xs px-4 py-3 transition disabled:opacity-50 disabled:cursor-wait ${plan.highlight ? "bg-stone-900 text-amber-50 hover:bg-red-900" : "border-2 border-stone-900 text-stone-900 hover:bg-stone-900 hover:text-amber-50"}`}>
                   {busy === plan.id ? "Starting…" : subscribed ? `Switch to ${plan.label}` : plan.cta}
                 </button>
               )}
@@ -281,11 +275,11 @@ export function PricingPanel({ currentPlan = "free", isAuthenticated = false, on
       {/* API credit packs — the volume / organization offer, collapsed by default (v0.47) */}
       <details className={`group ${SUBSCRIPTIONS_ENABLED ? "mt-6 pt-5 border-t border-stone-300" : ""}`} open={!SUBSCRIPTIONS_ENABLED}>
         <summary className="cursor-pointer list-none flex items-center justify-between gap-3 mono-font text-xs uppercase tracking-wider text-stone-700 hover:text-red-900">
-          <span>Volume users &amp; organizations — API credit packs</span>
+          <span>Volume users &amp; organizations: API credit packs</span>
           <span aria-hidden="true" className="transition group-open:rotate-180">▾</span>
         </summary>
         <p className="text-xs text-stone-600 mt-2 mb-4">
-          Prepaid, one-time, never expire — the same per-call rate as pay as you go, for buyers who can't run a
+          Prepaid, one-time, never expire. The same per-call rate as pay as you go, for buyers who can't run a
           card on file. A pack unlocks the full source library and the machine rate limit for your API/MCP keys.
         </p>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -293,12 +287,12 @@ export function PricingPanel({ currentPlan = "free", isAuthenticated = false, on
             <div key={pack.id} className={`bg-white p-4 ${pack.best ? "border-2 border-stone-900" : "border border-stone-300"}`}>
               <div className="flex items-baseline justify-between mb-1 gap-2">
                 <span className="display-font font-black text-2xl text-stone-900">{pack.price}</span>
-                {pack.best && <span className="mono-font text-[9px] uppercase tracking-widest bg-stone-900 text-amber-50 px-2 py-0.5">Best value</span>}
+                {pack.best && <span className="text-xs bg-stone-900 text-amber-50 px-2 py-0.5">Best value</span>}
               </div>
               <p className="text-sm text-stone-800">{pack.credits}</p>
-              <p className="mono-font text-[10px] uppercase tracking-widest text-stone-500 mb-3">{pack.unit}</p>
+              <p className="text-xs text-stone-500 mb-3">{pack.unit}</p>
               <button onClick={() => handlePack(pack)} disabled={busy === pack.id}
-                className="w-full mono-font text-[10px] uppercase tracking-widest border border-stone-700 text-stone-700 px-4 py-2 hover:bg-stone-900 hover:text-amber-50 hover:border-stone-900 transition disabled:opacity-50 disabled:cursor-wait">
+                className="w-full text-xs border border-stone-700 text-stone-700 px-4 py-2 hover:bg-stone-900 hover:text-amber-50 hover:border-stone-900 transition disabled:opacity-50 disabled:cursor-wait">
                 {busy === pack.id ? "Starting…" : "Buy credits"}
               </button>
             </div>
@@ -308,11 +302,11 @@ export function PricingPanel({ currentPlan = "free", isAuthenticated = false, on
 
       {notice && (
         <div className="mt-5 border border-amber-300 bg-amber-100/60 px-4 py-3">
-          <p className="mono-font text-[10px] uppercase tracking-widest text-amber-900">{notice}</p>
+          <p className="text-xs text-amber-900">{notice}</p>
         </div>
       )}
 
-      <p className="mono-font text-[10px] uppercase tracking-widest text-stone-600 pt-4 mt-5 border-t border-stone-300 leading-relaxed">
+      <p className="text-xs text-stone-600 pt-4 mt-5 border-t border-stone-300 leading-relaxed">
         {COVERAGE_NOTE}
       </p>
     </section>
@@ -333,8 +327,8 @@ export function SettingsPanel({ settings, onSave, adapters, isEnabled, onToggle,
         {[
           // v0.34 - Europeana key moved to the "Extension API keys" block below (transitional
           // per-user fallback). This top block is for the always-present optional keys.
-          ["openAlexKey", "OpenAlex API key", "optional", "Works without a key (rate-limited). Free 30-second signup at openalex.org/settings/api."],
-          ["crossrefEmail", "Email for Crossref polite pool", "optional, faster + nicer", "Crossref lets you opt into a faster lane with just your email — no signup."],
+          ["openAlexKey", "OpenAlex API key", "Optional", "Works without a key (rate-limited). Free 30-second signup at openalex.org/settings/api."],
+          ["crossrefEmail", "Email for Crossref polite pool", "Optional, faster + nicer", "Crossref lets you opt into a faster lane with just your email. No signup."],
         ].map(([field, label, note, help]) => (
           <div key={field}>
             <label className="mono-font text-xs uppercase tracking-wider text-stone-700 block mb-1">
@@ -356,9 +350,9 @@ export function SettingsPanel({ settings, onSave, adapters, isEnabled, onToggle,
               project-level EUROPEANA_API_KEY env is provisioned (then remove this field). */}
           <div className="space-y-3">
             {[
-              ["europeanaKey", "Europeana API key", "Optional — free + instant at api.europeana.eu. Used as a fallback until OpenCITE provisions a shared key; leave blank if Europeana already returns results."],
+              ["europeanaKey", "Europeana API key", "Optional. Free and instant at api.europeana.eu. Used as a fallback until OpenCITE provisions a shared key; leave blank if Europeana already returns results."],
               ["coreKey", "CORE API key", "Free + instant at core.ac.uk/services/api. Unlocks 300M+ OA records including 300+ Indian repositories."],
-              ["ndliKey", "NDLI API key", "Free at ndl.iitkgp.ac.in — register, then copy key from My Account. India's national digital library (90M+ items)."],
+              ["ndliKey", "NDLI API key", "Free at ndl.iitkgp.ac.in. Register, then copy key from My Account. India's national digital library (90M+ items)."],
             ].map(([field, label, help]) => (
               <div key={field}>
                 <label className="mono-font text-xs uppercase tracking-wider text-stone-700 block mb-1">{label}</label>
@@ -380,20 +374,20 @@ export function SettingsPanel({ settings, onSave, adapters, isEnabled, onToggle,
               <div key={idx} className="flex items-center gap-2 bg-white border border-stone-300 px-3 py-2">
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium text-stone-900 truncate">{j.name}</div>
-                  <div className="mono-font text-[10px] text-stone-500">ISSN {j.issn}</div>
+                  <div className="mono-font text-xs text-stone-500">ISSN {j.issn}</div>
                 </div>
                 <button onClick={() => upd({ curatedJournals: s.curatedJournals.filter((_, i) => i !== idx) })}
-                  className="mono-font text-[10px] uppercase tracking-widest text-red-900 hover:text-red-700 transition shrink-0">Remove</button>
+                  className="text-xs text-red-900 hover:text-red-700 transition shrink-0">Remove</button>
               </div>
             ))}
             {s.curatedJournals.length === 0 && (
-              <p className="display-font italic text-sm text-stone-500 px-3 py-2">No journals configured — Curated Journals will show an error.</p>
+              <p className="display-font italic text-sm text-stone-500 px-3 py-2">No journals configured. Curated Journals will show an error.</p>
             )}
           </div>
           <AddJournalForm onAdd={(name, issn) => upd({ curatedJournals: [...s.curatedJournals, { name, issn }] })} />
           {s.curatedJournals.length === 0 && (
             <button onClick={() => upd({ curatedJournals: DEFAULT_CURATED_JOURNALS })}
-              className="mono-font text-[10px] uppercase tracking-widest text-stone-700 hover:text-red-900 transition mt-2 underline">
+              className="text-xs text-stone-700 hover:text-red-900 transition mt-2 underline">
               Reset to defaults
             </button>
           )}
@@ -417,19 +411,19 @@ export function SettingsPanel({ settings, onSave, adapters, isEnabled, onToggle,
             <div className="flex gap-2 flex-wrap">
               <button
                 onClick={() => navigator.clipboard.writeText(getDebugLog()).catch(() => {})}
-                className="mono-font text-[10px] uppercase tracking-widest bg-stone-900 text-amber-50 px-3 py-2 hover:bg-red-900 transition"
+                className="text-xs bg-stone-900 text-amber-50 px-3 py-2 hover:bg-red-900 transition"
               >
                 ↗ Copy log
               </button>
               <button
                 onClick={downloadDebugLog}
-                className="mono-font text-[10px] uppercase tracking-widest border border-stone-700 text-stone-700 px-3 py-2 hover:bg-stone-900 hover:text-amber-50 transition"
+                className="text-xs border border-stone-700 text-stone-700 px-3 py-2 hover:bg-stone-900 hover:text-amber-50 transition"
               >
                 ↓ Download log
               </button>
               <button
                 onClick={clearDebugLog}
-                className="mono-font text-[10px] uppercase tracking-widest text-stone-500 hover:text-red-900 transition px-3 py-2"
+                className="text-xs text-stone-500 hover:text-red-900 transition px-3 py-2"
               >
                 Clear buffer
               </button>
@@ -437,7 +431,7 @@ export function SettingsPanel({ settings, onSave, adapters, isEnabled, onToggle,
           </div>
         )}
 
-        <p className="mono-font text-[10px] uppercase tracking-widest text-stone-600 pt-2 border-t border-stone-300">
+        <p className="text-xs text-stone-600 pt-2 border-t border-stone-300">
           Signed in: settings sync to your account (encrypted server-side). Signed out: saved in this browser only.
         </p>
       </div>
@@ -453,30 +447,30 @@ export function HistoryPanel({ entries, onRerun, onRemove, onClear, historyMax }
       <div className="flex items-baseline justify-between mb-4">
         <h2 className="mono-font text-xs uppercase tracking-widest text-stone-700">Recent searches</h2>
         {entries.length > 0 && (
-          <button onClick={onClear} className="mono-font text-[10px] uppercase tracking-widest text-stone-600 hover:text-red-900 transition">Clear all</button>
+          <button onClick={onClear} className="min-h-[44px] text-xs text-stone-600 hover:text-red-900 transition">Clear all</button>
         )}
       </div>
       {entries.length === 0 ? (
-        <p className="display-font italic text-sm text-stone-600">No searches yet — your history will appear here.</p>
+        <p className="display-font italic text-sm text-stone-600">No searches yet. Your history will appear here.</p>
       ) : (
         <ul className="space-y-1">
           {entries.map(entry => (
             <li key={entry.query} className="flex items-center gap-2 group">
               <button onClick={() => onRerun(entry.query)}
-                className="flex-1 text-left px-3 py-2 hover:bg-amber-100 transition border border-transparent hover:border-stone-300">
+                className="flex-1 min-w-0 min-h-[44px] break-words text-left px-3 py-2 hover:bg-amber-100 transition border border-transparent hover:border-stone-300">
                 <span className="display-font text-stone-900">{entry.query}</span>
-                <span className="mono-font text-[10px] text-stone-500 ml-2">
+                <span className="mono-font text-xs text-stone-500 ml-2">
                   {new Date(entry.ts).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
                 </span>
               </button>
               <button onClick={() => onRemove(entry.query)}
-                className="mono-font text-[10px] uppercase tracking-widest text-stone-500 hover:text-red-900 transition opacity-0 group-hover:opacity-100"
-                aria-label={`Remove "${entry.query}" from history`}>×</button>
+                className="shrink-0 min-h-[44px] min-w-[44px] px-2 text-xs text-stone-600 border border-stone-300 hover:text-red-900 hover:border-stone-700 transition"
+                aria-label={`Remove "${entry.query}" from history`}>Remove</button>
             </li>
           ))}
         </ul>
       )}
-      <p className="mono-font text-[10px] uppercase tracking-widest text-stone-600 pt-3 mt-3 border-t border-stone-300">
+      <p className="text-xs text-stone-600 pt-3 mt-3 border-t border-stone-300">
         Stored locally · last {historyMax} queries · click to re-run
       </p>
     </section>
@@ -519,25 +513,25 @@ export function LibraryPanel({ items, onToggle, onClear, onCopy, copied }) {
         <div className="flex items-center gap-3 flex-wrap">
           {items.length > 0 && !selectMode && (
             <>
-              <button onClick={() => exportBibliography(items)} className="mono-font text-[10px] uppercase tracking-widest text-stone-700 hover:text-red-900 transition">↓ Export all</button>
-              <button onClick={() => setSelectMode(true)} className="mono-font text-[10px] uppercase tracking-widest bg-stone-900 text-amber-50 px-3 py-1.5 hover:bg-red-900 transition">✓ Select to export</button>
+              <button onClick={() => exportBibliography(items)} className="min-h-[44px] text-xs text-stone-700 hover:text-red-900 transition">↓ Export all</button>
+              <button onClick={() => setSelectMode(true)} className="min-h-[44px] text-xs bg-stone-900 text-amber-50 px-3 py-1.5 hover:bg-red-900 transition">✓ Select to export</button>
               {!confirmClear ? (
-                <button onClick={() => setConfirmClear(true)} className="mono-font text-[10px] uppercase tracking-widest text-stone-600 hover:text-red-900 transition">Clear all</button>
+                <button onClick={() => setConfirmClear(true)} className="min-h-[44px] text-xs text-stone-600 hover:text-red-900 transition">Clear all</button>
               ) : (
                 <span className="flex items-center gap-2">
-                  <button onClick={() => { onClear(); setConfirmClear(false); }} className="mono-font text-[10px] uppercase tracking-widest text-red-700 hover:text-red-900 transition">⚠ Confirm clear?</button>
-                  <button onClick={() => setConfirmClear(false)} className="mono-font text-[10px] uppercase tracking-widest text-stone-500 hover:text-stone-900 transition">Cancel</button>
+                  <button onClick={() => { onClear(); setConfirmClear(false); }} className="min-h-[44px] text-xs text-red-700 hover:text-red-900 transition">⚠ Confirm clear?</button>
+                  <button onClick={() => setConfirmClear(false)} className="min-h-[44px] text-xs text-stone-500 hover:text-stone-900 transition">Cancel</button>
                 </span>
               )}
             </>
           )}
-          {selectMode && <button onClick={exitSelectMode} className="mono-font text-[10px] uppercase tracking-widest text-stone-600 hover:text-red-900 transition">✕ Cancel</button>}
+          {selectMode && <button onClick={exitSelectMode} className="min-h-[44px] text-xs text-stone-600 hover:text-red-900 transition">✕ Cancel</button>}
         </div>
       </div>
 
       {selectMode && (
         <div className="mb-4 p-3 border border-stone-300 bg-white">
-          <p className="mono-font text-[10px] uppercase tracking-widest text-stone-500 mb-2">
+          <p className="text-xs text-stone-500 mb-2">
             {hasSelection ? `${selectedItems.length} selected` : "Tap items to select"}
           </p>
           {hasSelection && (
@@ -549,7 +543,7 @@ export function LibraryPanel({ items, onToggle, onClear, onCopy, copied }) {
                 ["↓ CSL-JSON", () => { exportCSL(selectedItems); exitSelectMode(); }],
               ].map(([label, handler]) => (
                 <button key={label} onClick={handler}
-                  className="mono-font text-[10px] uppercase tracking-widest border border-stone-700 text-stone-700 px-3 py-1.5 hover:bg-stone-900 hover:text-amber-50 hover:border-stone-900 transition">
+                  className="min-h-[44px] text-xs border border-stone-700 text-stone-700 px-3 py-1.5 hover:bg-stone-900 hover:text-amber-50 hover:border-stone-900 transition">
                   {label}
                 </button>
               ))}
@@ -561,7 +555,7 @@ export function LibraryPanel({ items, onToggle, onClear, onCopy, copied }) {
       {items.length === 0 ? (
         <div className="py-3">
           <p className="display-font italic text-stone-700 mb-1">No saved items yet.</p>
-          <p className="mono-font text-[10px] uppercase tracking-widest text-stone-600">Tap the ★ on any result to save it.</p>
+          <p className="text-xs text-stone-600">Tap the ★ on any result to save it.</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -570,12 +564,17 @@ export function LibraryPanel({ items, onToggle, onClear, onCopy, copied }) {
             const isSelected = selectedKeys.has(key);
             return (
               <div key={key} onClick={selectMode ? () => toggleSelect(key) : undefined}
-                className={["relative transition-all", selectMode ? "cursor-pointer" : "", isSelected ? "ring-2 ring-amber-500 ring-offset-1" : ""].join(" ")}>
+                className={["relative", selectMode ? "cursor-pointer" : "", isSelected ? "ring-2 ring-amber-500 ring-offset-1" : ""].join(" ")}>
                 {selectMode && (
-                  <div className="absolute top-3 right-3 z-10 flex items-center justify-center w-6 h-6 rounded-full border-2 border-stone-400 bg-white transition-all"
-                    style={isSelected ? { borderColor: "#b45309", backgroundColor: "#b45309" } : {}}>
-                    {isSelected && <span className="text-white text-xs font-bold">✓</span>}
-                  </div>
+                  <button type="button"
+                    onClick={e => { e.stopPropagation(); toggleSelect(key); }}
+                    aria-pressed={isSelected}
+                    aria-label={`Select "${item.title}" for export`}
+                    className="absolute top-1 right-1 z-10 flex items-center justify-center w-11 h-11">
+                    <span aria-hidden="true" className={`flex items-center justify-center w-6 h-6 rounded-full border-2 ${isSelected ? "border-amber-700 bg-amber-700" : "border-stone-500 bg-white"}`}>
+                      {isSelected && <span className="text-white text-xs font-bold">✓</span>}
+                    </span>
+                  </button>
                 )}
                 <div style={selectMode ? { pointerEvents: "none" } : {}}>
                   <ResultCard result={item} index={i} onCopy={onCopy} copied={copied} isInLibrary={true} onToggleLibrary={selectMode ? null : onToggle} />
@@ -586,7 +585,7 @@ export function LibraryPanel({ items, onToggle, onClear, onCopy, copied }) {
         </div>
       )}
 
-      <p className="mono-font text-[10px] uppercase tracking-widest text-stone-600 pt-3 mt-3 border-t border-stone-300">
+      <p className="text-xs text-stone-600 pt-3 mt-3 border-t border-stone-300">
         {selectMode ? "Select items above · export formats download a file · deselects on exit" : "Stored locally · ★ to remove · 'Select to export' for BibTeX, RIS, CSL-JSON"}
       </p>
     </section>

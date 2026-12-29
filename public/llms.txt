@@ -4,6 +4,8 @@
 
 Base URL: https://citation.today · Contract: v3 (header `X-OpenCITE-API-Version: 3`) · OpenAPI: https://citation.today/openapi.json · Docs: https://citation.today/docs/
 
+OpenCITE is a meta-search over open-access scholarly databases, museums, libraries and archives, operated by Lost Pacific LLC. People can also search on the website at https://citation.today, free for up to 10 searches per day, with MLA 9 and APA 7 citations on each result. About: https://citation.today/about.html · FAQ: https://citation.today/faq.html
+
 ## What OpenCITE guarantees on every answer
 
 1. Existence — each record resolves to a real work with a canonical id (DOI / PMID / PMCID / OpenAlex).
@@ -39,6 +41,7 @@ Cards are compact by default (title, ≤3 authors, year, venue, doi, url, type, 
 
 ## Keys and pricing
 
+- Web: 10 searches per day free. Student ($5/month, 500 API credits) and Pro ($10/month, 1,000 API credits) remove the daily web limit.
 - Trial: `POST /api/verify` needs no key — 25 references per day per caller.
 - Pay as you go: $2.50 per 1,000 calls (verify and id lookups $0.25 per 1,000), 1,000 calls a month included, $0 base fee, card at sign-up, invoiced monthly in arrears, user-set monthly cap (default $25). Prepaid packs at the same rate: $10 → 4,000 · $50 → 20,000 · $150 → 60,000 credits.
 - 1 credit = one search or citation-graph call; verification, id lookup and a work fetched without a graph = 0.1 credit. Spending order: monthly allowance → purchased credits → metered usage.

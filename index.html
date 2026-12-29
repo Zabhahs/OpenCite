@@ -37,12 +37,41 @@
 
     <!-- Structured Data -->
     <script type="application/ld+json">
-    {"@context":"https://schema.org","@type":"WebApplication","name":"OpenCITE","url":"https://citation.today/","applicationCategory":"ReferenceApplication","operatingSystem":"Web","description":"Free meta-search across open-access scholarly databases, museums and archives with MLA, APA and BibTeX citations. API and MCP server for AI agents.","offers":[{"@type":"Offer","price":"0","priceCurrency":"USD","description":"Web search — free and unlimited"},{"@type":"Offer","price":"10","priceCurrency":"USD","description":"API credit pack — 2,000 calls"}],"author":{"@type":"Person","name":"Shahbaz Yusuf"}}
+    {"@context":"https://schema.org","@type":"WebApplication","name":"OpenCITE","url":"https://citation.today/","applicationCategory":"ReferenceApplication","operatingSystem":"Web","description":"Free meta-search across open-access scholarly databases, museums and archives with MLA, APA and BibTeX citations. API and MCP server for AI agents.","offers":[{"@type":"Offer","price":"0","priceCurrency":"USD","description":"Web search, free up to 10 searches per day"},{"@type":"Offer","price":"5","priceCurrency":"USD","description":"Student subscription, per month: no daily web search limit and 500 API credits"},{"@type":"Offer","price":"10","priceCurrency":"USD","description":"Pro subscription, per month: no daily web search limit and 1,000 API credits"},{"@type":"Offer","price":"2.50","priceCurrency":"USD","description":"API pay as you go, per 1,000 calls, 1,000 calls a month included"},{"@type":"Offer","price":"10","priceCurrency":"USD","description":"API credit pack, 4,000 credits"},{"@type":"Offer","price":"50","priceCurrency":"USD","description":"API credit pack, 20,000 credits"},{"@type":"Offer","price":"150","priceCurrency":"USD","description":"API credit pack, 60,000 credits"}],"author":{"@type":"Person","name":"Shahbaz Yusuf"},"publisher":{"@id":"https://citation.today/#organization"}}
+    </script>
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"Organization","@id":"https://citation.today/#organization","name":"OpenCITE","legalName":"Lost Pacific LLC","url":"https://citation.today/","logo":"https://citation.today/android-chrome-512x512.png","sameAs":["https://github.com/Zabhahs/OpenCite","https://www.npmjs.com/package/opencite-mcp"]}
     </script>
   </head>
   <body>
     <a href="#root" class="sr-only">Skip to main content</a>
-    <div id="root"></div>
+    <!-- Static fallback for crawlers and no-JS clients. createRoot().render (src/main.jsx) replaces it on mount.
+         Prices and limits mirror api/_shared/plans.js. -->
+    <div id="root">
+      <style>
+        .static-intro { max-width: 42rem; margin: 0 auto; padding: 2rem 1rem; font-family: "Mulish", system-ui, sans-serif; line-height: 1.6; }
+        .static-intro h1 { font-size: 1.6rem; font-weight: 700; margin: 0 0 .75rem; }
+        .static-intro h2 { font-size: 1.05rem; font-weight: 700; margin: 1.5rem 0 .25rem; }
+        .static-intro a { text-decoration: underline; }
+      </style>
+      <main class="static-intro">
+        <h1>OpenCITE: search open-access research, museums and archives</h1>
+        <p>OpenCITE is a meta-search over open-access scholarly databases, museums, libraries and archives. It queries several sources in parallel, merges duplicate records and formats citations ready to paste. It runs as a website with a free daily search allowance, and as an API and MCP server for AI agents.</p>
+        <h2>What it searches</h2>
+        <p>OpenAlex, Crossref, DOAJ and curated journals by default, with more sources you can switch on, including NCBI, Europeana, DPLA, Smithsonian, Internet Archive and Open Library.</p>
+        <h2>Citation formats</h2>
+        <p>MLA 9 and APA 7 on each result. Export your saved Library as BibTeX, RIS or CSL-JSON.</p>
+        <h2>API and MCP for AI agents</h2>
+        <p>Agents can verify references, search and fetch works by DOI, PMID or PMCID through the REST API or the MCP server. See the <a href="/docs/">API documentation</a>.</p>
+        <h2>Free limit and pricing</h2>
+        <p>Web search is free for up to 10 searches a day. Details are in the <a href="/faq.html">FAQ</a>.</p>
+        <p>
+          <a href="/about.html">About</a> · <a href="/faq.html">FAQ</a> · <a href="/docs/">API docs</a> ·
+          <a href="/legal/terms.html">Terms</a> · <a href="/legal/privacy.html">Privacy</a> ·
+          <a href="/legal/refunds.html">Refunds</a> · <a href="/legal/contact.html">Contact</a>
+        </p>
+      </main>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

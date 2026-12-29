@@ -17,7 +17,7 @@
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-.fade-in { animation: fade 0.5s ease-out; }
+.fade-in { animation: fade 0.25s ease-out; }
 @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
 .underline-thick { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
@@ -51,26 +51,109 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
+/* ── Theme tokens ──
+   Colours by role. Components keep stock stone/amber classes; the rules below
+   re-point those classes per theme. --ui-* come from constants/themes.js (App.jsx). */
+[data-theme="tan"] {
+  --ui-text-quiet: #57534e;                 /* helper and meta text on cream */
+  --ui-edge: #78716c;                       /* input outlines */
+}
+[data-theme="blueGrey"] {
+  --ui-text-quiet: #1e293b;                 /* darker: the gradient ends at #94a3b8 */
+  --ui-edge: var(--ui-fg-subtle);
+}
+[data-theme="oled"] {
+  --oled-text: var(--ui-fg);
+  --oled-text-muted: #d0d0d0;
+  --oled-text-quiet: var(--ui-fg-subtle);
+  --oled-accent: var(--ui-accent);
+  --oled-danger: #f87171;
+  --oled-success: #4ade80;
+  --oled-raised: #111111;                   /* cards, panels, inputs */
+  --oled-overlay: #1f1f1f;                  /* chips, hover fills */
+  --oled-divider: #2a2a2a;                  /* decorative rules */
+  --oled-card-edge: #333333;
+  --oled-edge: #6b6b6b;                     /* control outlines, 3:1 or better */
+  --oled-inverse-bg: #e8e8e8;               /* primary / selected controls */
+  --oled-inverse-hover: #cccccc;
+  --oled-inverse-text: #000000;
+  color-scheme: dark;
+}
+
+/* ── Focus ring: every theme, every focusable element ── */
+
+[data-theme] :focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+
+/* ── Light themes: quiet text and input outlines ──
+   :where() keeps specificity low so hover:* utilities still apply. */
+
+[data-theme="tan"] :where(.text-stone-400, .text-stone-500),
+[data-theme="blueGrey"] :where(.text-stone-400, .text-stone-500, .text-stone-600) { color: var(--ui-text-quiet); }
+[data-theme="tan"] :where(.placeholder-stone-400)::placeholder,
+[data-theme="blueGrey"] :where(.placeholder-stone-400)::placeholder { color: var(--ui-text-quiet); }
+[data-theme="tan"] input:where(.border-stone-300, .border-stone-400),
+[data-theme="blueGrey"] input:where(.border-stone-300, .border-stone-400) { border-color: var(--ui-edge); }
+
 /* ── OLED theme overrides ── */
 
-[data-theme="oled"] .text-stone-900,[data-theme="oled"] .text-stone-800 { color: #ffffff; }
-[data-theme="oled"] .text-stone-700,[data-theme="oled"] .text-stone-600 { color: #d0d0d0; }
-[data-theme="oled"] .text-stone-500,[data-theme="oled"] .text-stone-400 { color: #909090; }
-[data-theme="oled"] .text-amber-50  { color: #000000; }
-[data-theme="oled"] .text-amber-900 { color: #fbbf24; }
-[data-theme="oled"] .text-red-900   { color: #f87171; }
-[data-theme="oled"] .hover\:text-red-900:hover { color: #ef4444; }
+/* Text */
+[data-theme="oled"] .text-stone-900,[data-theme="oled"] .text-stone-800 { color: var(--oled-text); }
+[data-theme="oled"] .text-stone-700,[data-theme="oled"] .text-stone-600 { color: var(--oled-text-muted); }
+[data-theme="oled"] .text-stone-500,[data-theme="oled"] .text-stone-400 { color: var(--oled-text-quiet); }
+[data-theme="oled"] .text-amber-900,[data-theme="oled"] .text-amber-800,[data-theme="oled"] .text-amber-700 { color: var(--oled-accent); }
+[data-theme="oled"] .text-red-900,[data-theme="oled"] .text-red-800,[data-theme="oled"] .text-red-700,[data-theme="oled"] .text-red-600 { color: var(--oled-danger); }
+[data-theme="oled"] .text-green-900,[data-theme="oled"] .text-green-800,[data-theme="oled"] .text-green-700,[data-theme="oled"] .text-emerald-900 { color: var(--oled-success); }
+[data-theme="oled"] .hover\:text-stone-900:hover,[data-theme="oled"] .hover\:text-stone-800:hover,[data-theme="oled"] .hover\:text-stone-700:hover { color: var(--oled-text); }
+[data-theme="oled"] .hover\:text-red-900:hover,[data-theme="oled"] .hover\:text-red-800:hover,[data-theme="oled"] .hover\:text-red-700:hover,[data-theme="oled"] .hover\:text-red-600:hover { color: var(--oled-danger); }
 [data-theme="oled"] .app-title:hover { color: #fca5a5; }
-[data-theme="oled"] .placeholder-stone-400::placeholder { color: #555555; }
-[data-theme="oled"] .bg-white,[data-theme="oled"] .bg-amber-50 { background-color: #111111; }
+[data-theme="oled"] .placeholder-stone-400::placeholder { color: var(--oled-text-quiet); }
+
+/* Surfaces */
+[data-theme="oled"] .bg-white,[data-theme="oled"] .bg-amber-50,[data-theme="oled"] .bg-stone-50,
+[data-theme="oled"] .bg-amber-50\/60,[data-theme="oled"] .bg-amber-50\/70,
+[data-theme="oled"] .bg-stone-50\/20,[data-theme="oled"] .bg-stone-50\/60,[data-theme="oled"] .bg-white\/40,
+[data-theme="oled"] .bg-red-50,[data-theme="oled"] .bg-red-50\/60,
+[data-theme="oled"] .bg-green-50\/60,[data-theme="oled"] .bg-emerald-50 { background-color: var(--oled-raised); }
 [data-theme="oled"] .bg-stone-50\/40 { background-color: rgba(20,20,20,0.6); }
-[data-theme="oled"] .bg-stone-50    { background-color: #111111; }
+[data-theme="oled"] .bg-stone-100,[data-theme="oled"] .bg-stone-200,
+[data-theme="oled"] .bg-amber-100,[data-theme="oled"] .bg-amber-100\/60,[data-theme="oled"] .bg-amber-200,
+[data-theme="oled"] .bg-red-100,[data-theme="oled"] .bg-green-100,[data-theme="oled"] .bg-green-200,
+[data-theme="oled"] .bg-stone-300.text-stone-700 { background-color: var(--oled-overlay); }
+[data-theme="oled"] .hover\:bg-stone-50:hover,[data-theme="oled"] .hover\:bg-stone-100:hover,
+[data-theme="oled"] .hover\:bg-stone-100\/60:hover,[data-theme="oled"] .hover\:bg-stone-100\/40:hover,
+[data-theme="oled"] .hover\:bg-amber-50:hover,[data-theme="oled"] .hover\:bg-amber-100:hover { background-color: var(--oled-overlay); }
+[data-theme="oled"] .bg-stone-300:not(.text-stone-700) { background-color: var(--oled-edge); } /* switch off-track */
 [data-theme="oled"] .bg-stone-700   { background-color: #2a2a2a; }
-[data-theme="oled"] .bg-stone-900   { background-color: #e8e8e8; }
-[data-theme="oled"] .hover\:bg-stone-900:hover { background-color: #cccccc; }
-[data-theme="oled"] .hover\:bg-red-900:hover   { background-color: #333333; }
-[data-theme="oled"] .border-stone-900 { border-color: #ffffff; }
-[data-theme="oled"] .border-stone-400 { border-color: #444444; }
-[data-theme="oled"] .border-stone-300 { border-color: #333333; }
-[data-theme="oled"] .border-stone-200 { border-color: #2a2a2a; }
-[data-theme="oled"] .focus\:border-red-900:focus { border-color: #ef4444; }
+
+/* Inverted controls. Black text only where the fill is light: amber-50 text on
+   dark source chips (bg-amber-900 etc.) must stay light. */
+[data-theme="oled"] .bg-stone-900   { background-color: var(--oled-inverse-bg); }
+[data-theme="oled"] .hover\:bg-stone-900:hover,
+[data-theme="oled"] .hover\:bg-red-900:hover { background-color: var(--oled-inverse-hover); }
+[data-theme="oled"] .bg-stone-900.text-amber-50,[data-theme="oled"] .bg-stone-900.text-white,
+[data-theme="oled"] .bg-amber-400.text-stone-900,
+[data-theme="oled"] .hover\:text-amber-50:hover,
+[data-theme="oled"] .hover\:bg-stone-900.text-amber-50:hover { color: var(--oled-inverse-text); }
+
+/* Edges */
+[data-theme="oled"] .border-stone-900 { border-color: var(--oled-text); }
+[data-theme="oled"] .border-stone-700,[data-theme="oled"] .border-stone-600,[data-theme="oled"] .border-stone-400 { border-color: var(--oled-edge); }
+[data-theme="oled"] .border-stone-300 { border-color: var(--oled-card-edge); }
+[data-theme="oled"] button.border-stone-300,[data-theme="oled"] input.border-stone-300 { border-color: var(--oled-edge); }
+[data-theme="oled"] .border-stone-200,[data-theme="oled"] .border-stone-100 { border-color: var(--oled-divider); }
+[data-theme="oled"] .hover\:border-stone-300:hover,[data-theme="oled"] .hover\:border-stone-400:hover,
+[data-theme="oled"] .hover\:border-stone-600:hover,[data-theme="oled"] .hover\:border-stone-700:hover { border-color: var(--oled-text-quiet); }
+[data-theme="oled"] .hover\:border-stone-900:hover,
+[data-theme="oled"] .focus\:border-stone-900:focus,[data-theme="oled"] .focus\:border-stone-700:focus { border-color: var(--oled-text); }
+[data-theme="oled"] .focus\:border-red-900:focus { border-color: var(--oled-danger); }
+
+/* ── Reduced motion ── */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .ticker-track { animation: none; }
+}

@@ -1,42 +1,64 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 
-// Compact status bar for unified view — shows which sources are still loading,
-// then auto-dismisses 2s after all adapters resolve.
-export function SearchStatusBar({ sectionStates, adapters }) {
-  const [visible, setVisible] = useState(true);
+const ACTION = "min-h-[44px] text-xs underline hover:text-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-current";
 
-  const loadingCount  = adapters.filter(a => sectionStates[a.id]?.loading).length;
-  const errorCount    = adapters.filter(a => sectionStates[a.id]?.error).length;
-  const allSettled    = adapters.length > 0 && adapters.every(a => sectionStates[a.id] && !sectionStates[a.id].loading);
+// Status bar for both result views: progress while sources load, then how many were searched
+// out of all available. Errors stay until the next search or an explicit dismiss.
+// `adapters` is the set the current run queried, not the set enabled in Settings right now.
+export function SearchStatusBar({ sectionStates, adapters, totalSources, searchKey, onRetry, onAddSources }) {
+  const [dismissedKey, setDismissedKey] = useState("");
 
-  // Show again whenever a new search starts (adapters go back to loading)
-  useEffect(() => {
-    if (!allSettled) { setVisible(true); return; }
-    const t = setTimeout(() => setVisible(false), 2000);
-    return () => clearTimeout(t);
-  }, [allSettled]);
+  const loadingCount = adapters.filter(a => sectionStates[a.id]?.loading).length;
+  const allSettled = adapters.length > 0 && loadingCount === 0;
+  const failed = adapters.filter(a => sectionStates[a.id]?.error);
+  // A source with results AND an error failed on "load more", not on the search itself.
+  const noResponse = failed.filter(a => !sectionStates[a.id].results);
+  const noMore = failed.filter(a => sectionStates[a.id].results);
+  const totalFailure = allSettled && noResponse.length === adapters.length;
 
-  if (!visible) return null;
+  // Dismissal covers this search and this set of failures only.
+  const errorKey = `${searchKey}:${failed.map(a => a.id).join(",")}`;
+  const showError = allSettled && failed.length > 0 && dismissedKey !== errorKey;
+  const names = (list) => list.map(a => a.name).join(", ");
 
   return (
-    <div className="flex items-center gap-2 mb-5 flex-wrap">
-      {!allSettled ? (
-        <>
-          <span className="pulse-dot mono-font text-[9px] text-amber-700">●</span>
-          <span className="mono-font text-[9px] uppercase tracking-widest text-stone-500">
-            Searching {loadingCount} source{loadingCount !== 1 ? "s" : ""}…
-          </span>
-        </>
-      ) : (
-        <>
-          <span className="mono-font text-[9px] text-stone-400">✓</span>
-          <span className="mono-font text-[9px] uppercase tracking-widest text-stone-400">
-            {adapters.length} source{adapters.length !== 1 ? "s" : ""} searched
-            {errorCount > 0 && (
-              <> · <span className="text-red-700">{errorCount} unavailable</span></>
+    <div className="mb-5 space-y-2">
+      <div role="status" className="flex items-center gap-x-3 flex-wrap text-xs text-stone-600">
+        {!allSettled ? (
+          <>
+            <span aria-hidden="true" className="pulse-dot text-amber-700">●</span>
+            <span>
+              Searching {adapters.length} of {totalSources} sources, {loadingCount} still loading…
+            </span>
+          </>
+        ) : (
+          <>
+            <span>Searched {adapters.length} of {totalSources} sources</span>
+            {adapters.length < totalSources && (
+              <button type="button" onClick={onAddSources} className={ACTION}>
+                Add more sources
+              </button>
             )}
+          </>
+        )}
+      </div>
+
+      {showError && (
+        <div
+          role={totalFailure ? "alert" : "status"}
+          className="flex items-center gap-x-4 flex-wrap border border-red-900 bg-white px-3 py-1 text-xs text-red-900"
+        >
+          <span>
+            {totalFailure
+              ? `Search failed. No results from ${names(noResponse)}. Check your connection, then retry.`
+              : [
+                  noResponse.length > 0 && `Failed to respond: ${names(noResponse)}.`,
+                  noMore.length > 0 && `Couldn't load more from ${names(noMore)}.`,
+                ].filter(Boolean).join(" ")}
           </span>
-        </>
+          <button type="button" onClick={onRetry} className={ACTION}>Retry</button>
+          <button type="button" onClick={() => setDismissedKey(errorKey)} className={ACTION}>Dismiss</button>
+        </div>
       )}
     </div>
   );

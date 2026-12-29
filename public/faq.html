@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OpenCITE FAQ: limits, sources, citations and pricing</title>
+<meta name="description" content="Answers about OpenCITE: the free daily search limit, which databases it searches, the citation styles it supports, how AI agents connect and how pricing works." />
+<link rel="canonical" href="https://citation.today/faq.html" />
+<link rel="icon" href="/favicon.ico" />
+<style>
+  :root { --bg:#fdf8ee; --fg:#1c1917; --muted:#57534e; --rule:#a8a29e; --accent:#7f1d1d; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#1c1917; --fg:#f5f0e6; --muted:#c7bfb2; --rule:#57534e; --accent:#fca5a5; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 "Mulish", system-ui, sans-serif; }
+  main { max-width: 42rem; margin: 0 auto; padding: 2.5rem 1rem 4rem; }
+  h1 { font-size:1.6rem; margin:0 0 .25rem; text-wrap: balance; }
+  h2 { font-size:1.05rem; margin:2rem 0 .5rem; text-transform: uppercase; letter-spacing:.08em; }
+  .meta { color:var(--muted); font: 12px/1.5 "JetBrains Mono", ui-monospace, monospace; letter-spacing:.06em; text-transform: uppercase; }
+  a { color:var(--accent); }
+  nav { border-top:1px solid var(--rule); margin-top:3rem; padding-top:1rem; font: 12px/1.6 "JetBrains Mono", ui-monospace, monospace; letter-spacing:.06em; text-transform: uppercase; display:flex; gap:1rem; flex-wrap:wrap; }
+  h2 { text-wrap: balance; }
+  ul { padding-left:1.2rem; }
+</style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is OpenCITE?","acceptedAnswer":{"@type":"Answer","text":"OpenCITE is a meta-search over open-access scholarly databases, museums, libraries and archives. It queries several sources in parallel, merges duplicate records and formats citations you can paste into your work. It runs as a website at citation.today and as an API and MCP server for AI agents."}},{"@type":"Question","name":"Is OpenCITE free, and what is the daily limit?","acceptedAnswer":{"@type":"Answer","text":"Searching on the website is free for up to 10 searches per day, with no account required. Student ($5 a month) and Pro ($10 a month) subscriptions remove that daily limit. The API needs a plan or purchased credits, except reference verification, which is free for up to 25 references a day."}},{"@type":"Question","name":"Which databases does OpenCITE search?","acceptedAnswer":{"@type":"Answer","text":"The website searches OpenAlex, Crossref, DOAJ and Curated Journals by default. In Settings you can switch on others, including NCBI, Europeana, DPLA, Smithsonian, Rijksmuseum, Internet Archive, Open Library, the Library of Congress and the BnF. The API searches a subset, and each response lists which sources answered."}},{"@type":"Question","name":"Which citation styles does OpenCITE support?","acceptedAnswer":{"@type":"Answer","text":"Each result on the website offers MLA 9 and APA 7 citations. Items saved to your Library can be exported as BibTeX, RIS or CSL-JSON. The API accepts a style value of apa, mla, bibtex, ris or csl-json and returns the citation in that format on each result card."}},{"@type":"Question","name":"How do AI agents use OpenCITE?","acceptedAnswer":{"@type":"Answer","text":"Agents call the REST API with an API key, or connect through MCP. The hosted MCP endpoint is https://citation.today/api/mcp, and a local server installs with npx -y opencite-mcp. Both offer three tools: verify_citations, search_papers and get_paper. Create a key in the Developers panel on citation.today."}},{"@type":"Question","name":"How does OpenCITE pricing work?","acceptedAnswer":{"@type":"Answer","text":"API use is metered in credits: one per search and a tenth per verified reference or identifier lookup. Pay as you go costs $2.50 per 1,000 calls, includes 1,000 calls a month and has no base fee. Prepaid packs cost $10 for 4,000 credits, $50 for 20,000 or $150 for 60,000."}}]}
+</script>
+</head>
+<body>
+<main>
+  <p class="meta">OpenCITE · FAQ</p>
+  <h1>Frequently asked questions</h1>
+
+  <h2>What is OpenCITE?</h2>
+  <p>OpenCITE is a meta-search over open-access scholarly databases, museums, libraries and archives. It queries several sources in parallel, merges duplicate records and formats citations you can paste into your work. It runs as a website at citation.today and as an API and MCP server for AI agents.</p>
+  <p><a href="/about.html">More about OpenCITE</a>.</p>
+
+  <h2>Is OpenCITE free, and what is the daily limit?</h2>
+  <p>Searching on the website is free for up to 10 searches per day, with no account required. Student ($5 a month) and Pro ($10 a month) subscriptions remove that daily limit. The API needs a plan or purchased credits, except reference verification, which is free for up to 25 references a day.</p>
+  <p><a href="/legal/terms.html">Terms of Service</a>.</p>
+
+  <h2>Which databases does OpenCITE search?</h2>
+  <p>The website searches OpenAlex, Crossref, DOAJ and Curated Journals by default. In Settings you can switch on others, including NCBI, Europeana, DPLA, Smithsonian, Rijksmuseum, Internet Archive, Open Library, the Library of Congress and the BnF. The API searches a subset, and each response lists which sources answered.</p>
+  <p><a href="/docs/licensing.html">Source licensing</a>.</p>
+
+  <h2>Which citation styles does OpenCITE support?</h2>
+  <p>Each result on the website offers MLA 9 and APA 7 citations. Items saved to your Library can be exported as BibTeX, RIS or CSL-JSON. The API accepts a style value of apa, mla, bibtex, ris or csl-json and returns the citation in that format on each result card.</p>
+
+  <h2>How do AI agents use OpenCITE?</h2>
+  <p>Agents call the REST API with an API key, or connect through MCP. The hosted MCP endpoint is https://citation.today/api/mcp, and a local server installs with npx -y opencite-mcp. Both offer three tools: verify_citations, search_papers and get_paper. Create a key in the Developers panel on citation.today.</p>
+  <p><a href="/docs/">API and MCP documentation</a>.</p>
+
+  <h2>How does OpenCITE pricing work?</h2>
+  <p>API use is metered in credits: one per search and a tenth per verified reference or identifier lookup. Pay as you go costs $2.50 per 1,000 calls, includes 1,000 calls a month and has no base fee. Prepaid packs cost $10 for 4,000 credits, $50 for 20,000 or $150 for 60,000.</p>
+  <p><a href="/legal/refunds.html">Refund Policy</a>.</p>
+  <nav>
+    <a href="/">Home</a>
+    <a href="/about.html">About</a>
+    <a href="/faq.html">FAQ</a>
+    <a href="/docs/">API docs</a>
+    <a href="/legal/terms.html">Terms</a>
+    <a href="/legal/privacy.html">Privacy</a>
+    <a href="/legal/contact.html">Contact</a>
+  </nav>
+</main>
+</body>
+</html>

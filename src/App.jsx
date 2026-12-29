@@ -11,6 +11,7 @@ import { useSearch } from "./hooks/useSearch.js";
 import { useFilters } from "./hooks/useFilters.js";
 import { useSemanticRerank } from "./hooks/useSemanticRerank.js"; // v0.49
 import { useSearchTelemetry } from "./hooks/useSearchTelemetry.js"; // v0.50
+import { useUrlQuery } from "./hooks/useUrlQuery.js";
 import { MODEL_SIZE_MB } from "./lib/semantic.js";
 
 // Data
@@ -26,7 +27,7 @@ import { SourceSection } from "./components/SourceSection.jsx";
 import { UnifiedResultList } from "./components/UnifiedResultList.jsx";
 import { SearchStatusBar } from "./components/SearchStatusBar.jsx";
 import { LauncherBlock } from "./components/LauncherBlock.jsx";
-import { Header, Footer, ConnectCard, ThemeStrip, KofiOverlay, AuthModal } from "./components/Layout.jsx";
+import { Header, Footer, ConnectCard, ThemeStrip, AuthModal } from "./components/Layout.jsx";
 import { SettingsPanel, HistoryPanel, LibraryPanel, PricingPanel } from "./components/Panels.jsx";
 import { DevelopersPanel } from "./components/DevelopersPanel.jsx";
 
@@ -54,6 +55,14 @@ const subscribeToHash = (callback) => {
 };
 const getHashSnapshot = () => window.location.hash;
 
+// Search text lives in `?q=` (useUrlQuery); strip it from Vercel page metrics so queries are
+// not sent to analytics.
+const withoutSearchQuery = (event) => {
+  const url = new URL(event.url);
+  url.searchParams.delete("q");
+  return { ...event, url: url.toString() };
+};
+
 function OpenCITE() {
   const [query, setQuery] = useState("");
   // v0.46: deep links — `#developers` opens the Developers panel (the API 402 body links here) and
@@ -64,7 +73,7 @@ function OpenCITE() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [searchCount, setSearchCount] = useState(0);
   const { status, user } = useAuth();
-  const { tier, refresh: refreshBilling } = useBilling(); // F-315 — drives PricingPanel's "Current" badge
+  const { tier, credits, unlimited, refresh: refreshBilling } = useBilling(); // F-315 — tier drives PricingPanel's "Current" badge
   const [justPaid, setJustPaid] = useState(false); // v0.46 — set from ?checkout=success
 
   // v.19 — admin status drives debug logger install + UI exposure
@@ -130,37 +139,76 @@ function OpenCITE() {
   }, [justPaid, status, refreshBilling]);
 
   // v0.47: free daily web-search cap (searchQuota.js). Over the cap → open Plans instead of searching.
+  // Plans renders at the top of the page while the search box is sticky, so also scroll it into
+  // view and focus it; capHits re-runs that on every refused search.
   const [limitReached, setLimitReached] = useState(false);
+  const [capHits, setCapHits] = useState(0);
+  const plansRef = useRef(null);
   const allowSearch = useCallback(() => {
     if (consumeWebSearch(tier)) { setLimitReached(false); return true; }
     setLimitReached(true);
     setActivePanel("plans");
+    setCapHits(n => n + 1);
     return false;
   }, [tier]);
 
+  useEffect(() => {
+    if (!capHits) return;
+    plansRef.current?.scrollIntoView({ block: "start" });
+    plansRef.current?.focus({ preventScroll: true });
+  }, [capHits]);
+
+  // A search from the URL waits for saved settings, the session and, when signed in, the plan
+  // (tier reads "free" until the balance arrives). The timeout covers a failed balance fetch.
+  const [billingWaitOver, setBillingWaitOver] = useState(false);
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    const t = setTimeout(() => setBillingWaitOver(true), 3000);
+    return () => clearTimeout(t);
+  }, [status]);
+  const urlSearchReady = loaded && status !== "loading" &&
+    (status !== "authenticated" || unlimited || credits != null || billingWaitOver);
+
+  // The handlers below are declared later in this render; the hook only calls them from effects
+  // and events, after they exist.
+  const setUrlQuery = useUrlQuery({
+    ready: urlSearchReady,
+    onQuery: (q, fromHistory) => {
+      setQuery(q);
+      if (fromHistory) setActivePanel(null); // on page load keep any deep-linked panel
+      runQuery(q);
+    },
+    onClear: () => {
+      setQuery("");
+      setActivePanel(null);
+      reset();
+    },
+  });
+
+  // The one path every search takes (typed, history, retry, URL): cap, history, run, URL.
+  // Returns false when nothing ran.
+  const runQuery = useCallback((q) => {
+    if (!q.trim() || !allowSearch()) return false;
+    hist.add(q);
+    setFilterState({}); // stale facets don't apply to a new query
+    search(q);
+    setUrlQuery(q);
+    setSearchCount(c => c + 1);
+    return true;
+  }, [search, hist, allowSearch, setUrlQuery]);
+
   const handleSearch = useCallback(() => {
-    if (!query.trim()) return;
-    if (!allowSearch()) return;
-    hist.add(query);
-    setFilterState({});
-    search(query);
-    setSearchCount(c => {
-      const next = c + 1;
-      if (next >= 3 && status === "unauthenticated") {
-        try { if (!localStorage.getItem("opencite_auth_prompted")) setShowAuthModal(true); } catch {}
-      }
-      return next;
-    });
-  }, [query, search, hist, status, allowSearch]);
+    if (!runQuery(query)) return;
+    if (searchCount + 1 >= 3 && status === "unauthenticated") {
+      try { if (!localStorage.getItem("opencite_auth_prompted")) setShowAuthModal(true); } catch {}
+    }
+  }, [query, runQuery, searchCount, status]);
 
   const handleRerun = useCallback((q) => {
     setQuery(q);
-    if (!allowSearch()) return;
-    setActivePanel(null);
-    hist.add(q);
-    setFilterState({}); // parity with handleSearch — stale facets don't apply to a new query
-    search(q);
-  }, [search, hist, allowSearch]);
+    setActivePanel(null); // a refused search reopens Plans (allowSearch runs after this)
+    runQuery(q);
+  }, [runQuery]);
 
   // Unified view: trigger loadMore only for adapters that are actually contributing
   // visible results. Firing for adapters whose results are all hidden by the active
@@ -181,13 +229,6 @@ function OpenCITE() {
     setShowAuthModal(false);
   }, []);
 
-  useEffect(() => {
-    if (status !== "unauthenticated") return;
-    try { if (localStorage.getItem("opencite_auth_prompted")) return; } catch {}
-    const t = setTimeout(() => setShowAuthModal(true), 2000);
-    return () => clearTimeout(t);
-  }, [status]);
-
   // v.19 — triple-click logo: admin copies debug log; otherwise standard reset
   const logoClicks = useRef({ count: 0, timer: null });
   const handleLogoClick = useCallback(() => {
@@ -204,23 +245,26 @@ function OpenCITE() {
     setQuery("");
     setActivePanel(null);
     reset();
+    setUrlQuery("");
     inputRef.current?.focus();
-  }, [admin, reset]);
+  }, [admin, reset, setUrlQuery]);
 
   // ── Derived view-mode state (memoized — avoids recomputation on every render) ──
   const isUnified = (settings.viewMode || "unified") === "unified";
 
-  // F-302 — whether every user-keyed source has its key. Today the only client-keyed
-  // optional source is Europeana, so this is just its key presence; the empty-state hint
-  // reads this derived boolean instead of the raw setting.
-  // TODO(future): expand to `allKeyedAdapters.every(a => a.isServerKeyed || settings[a.keyField])`
-  //   once EUROPEANA_API_KEY env lands and europeanaKey is dropped (see useSettings.js TODO).
-  const hasAllKeyedSources = !!settings.europeanaKey;
   const enabledAdapters = useMemo(() => ADAPTERS.filter(isEnabled), [settings, isEnabled]);
+  // What the current run actually queried: useSearch creates one section per queried source, so
+  // toggling a source afterwards does not change these counts until the next search.
+  const searchedAdapters = useMemo(() => ADAPTERS.filter(a => sectionStates[a.id]), [sectionStates]);
   const allDone = useMemo(
-    () => enabledAdapters.length > 0 && enabledAdapters.every(a => sectionStates[a.id] && !sectionStates[a.id].loading),
-    [enabledAdapters, sectionStates]
+    () => searchedAdapters.length > 0 && searchedAdapters.every(a => !sectionStates[a.id].loading),
+    [searchedAdapters, sectionStates]
   );
+  // Nothing came back and at least one source errored: don't blame the visitor's keywords.
+  const failedWithNoResults =
+    searchedAdapters.some(a => sectionStates[a.id].error) &&
+    searchedAdapters.every(a => !sectionStates[a.id].results?.length);
+  const offCount = ADAPTERS.length - enabledAdapters.length;
 
   // v.31 — hold the list until every adapter has settled: no populate-then-reshuffle.
   // v0.49: with Semantic search on, also hold until the on-device reranker has finished
@@ -232,22 +276,22 @@ function OpenCITE() {
   // on load-more). Signals come straight from ResultCard via lib/telemetry.js. Off → no-op.
   useSearchTelemetry({
     enabled: settings.telemetry !== false,
-    hasSearched, resultsReady, executedQuery, query, sectionStates, settings, enabledAdapters, searchCount,
+    hasSearched, resultsReady, executedQuery, query, sectionStates, settings, enabledAdapters: searchedAdapters, searchCount,
     sortBy: filterState.sortBy,
   });
 
   // v0.44 — scores no longer exist: sections rank purely by result count
   // (sections with results always sort before empty ones).
   const sortedAdapters = useMemo(() => {
-    if (!allDone) return enabledAdapters;
-    return [...enabledAdapters].sort((a, b) => {
+    if (!allDone) return searchedAdapters;
+    return [...searchedAdapters].sort((a, b) => {
       const cntA = sectionStates[a.id]?.results?.length || 0;
       const cntB = sectionStates[b.id]?.results?.length || 0;
       if (cntA > 0 && cntB === 0) return -1;
       if (cntA === 0 && cntB > 0) return 1;
       return cntB - cntA;
     });
-  }, [allDone, enabledAdapters, sectionStates]);
+  }, [allDone, searchedAdapters, sectionStates]);
 
   const { withResults, withoutResults } = useMemo(() => {
     const withResults = sortedAdapters.filter(a => {
@@ -295,7 +339,8 @@ function OpenCITE() {
       {showAdminConsole ? (
         <div className="relative max-w-4xl mx-auto px-6 py-10 md:py-16" style={{ zIndex: 2 }}>
           <Header
-            adapters={ADAPTERS}
+            adapters={enabledAdapters}
+            totalSources={ADAPTERS.length}
             onLibrary={() => {}}
             onHistory={() => {}}
             onSettings={() => {}}
@@ -318,7 +363,9 @@ function OpenCITE() {
       ) : (
         <div className="relative max-w-4xl mx-auto px-6 py-10 md:py-16" style={{ zIndex: 2 }}>
         <Header
-          adapters={ADAPTERS}
+          adapters={enabledAdapters}
+          totalSources={ADAPTERS.length}
+          onAddSources={() => setActivePanel("settings")}
           onLibrary={() => togglePanel("library")}
           onHistory={() => togglePanel("history")}
           onSettings={() => togglePanel("settings")}
@@ -363,13 +410,21 @@ function OpenCITE() {
         )}
 
         {activePanel === "plans" && (
-          <PricingPanel
-            currentPlan={tier}
-            isAuthenticated={status === "authenticated"}
-            onRequireAuth={() => setShowAuthModal(true)}
-            onDevelopers={() => setActivePanel("developers")}
-            limitReached={limitReached}
-          />
+          <div
+            ref={plansRef}
+            tabIndex={-1}
+            role="region"
+            aria-label="Plans"
+            className="scroll-mt-4 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-current"
+          >
+            <PricingPanel
+              currentPlan={tier}
+              isAuthenticated={status === "authenticated"}
+              onRequireAuth={() => setShowAuthModal(true)}
+              onDevelopers={() => setActivePanel("developers")}
+              limitReached={limitReached}
+            />
+          </div>
         )}
 
         {activePanel === "developers" && (
@@ -388,6 +443,8 @@ function OpenCITE() {
           onChange={setQuery}
           onSearch={handleSearch}
           inputRef={inputRef}
+          sourceCount={enabledAdapters.length}
+          totalSources={ADAPTERS.length}
         />
 
         {/* Quick search settings (layout + author search), always visible under the search bar */}
@@ -407,19 +464,20 @@ function OpenCITE() {
 
         {hasSearched && (
           <div className="space-y-12">
-            {/* Progress is always visible during a search (unified). The result list
+            {/* Progress, the searched-source count and errors, in both views. The result list
                 itself stays hidden until the final sort is known — see resultsReady. */}
-            {isUnified && <SearchStatusBar sectionStates={sectionStates} adapters={enabledAdapters} />}
+            <SearchStatusBar
+              sectionStates={sectionStates}
+              adapters={searchedAdapters}
+              totalSources={ADAPTERS.length}
+              searchKey={searchCount}
+              onRetry={() => handleRerun(executedQuery)}
+              onAddSources={() => { setActivePanel("settings"); window.scrollTo({ top: 0 }); }}
+            />
 
             {!resultsReady ? (
               /* ── Loading — hold the list until every adapter settles (no reshuffle) ── */
               <div className="py-6 space-y-2">
-                {!isUnified && !allDone && (
-                  <div className="flex items-center gap-2">
-                    <span className="pulse-dot mono-font text-[9px] text-amber-700">●</span>
-                    <span className="mono-font text-[9px] uppercase tracking-widest text-stone-500">Searching sources…</span>
-                  </div>
-                )}
                 {/* v0.49 — sources are done; the on-device reranker is still working */}
                 {allDone && semanticOn && !semanticSettled && (
                   <div className="flex items-center gap-2">
@@ -435,7 +493,7 @@ function OpenCITE() {
             ) : (
               <>
                 {/* D2 — sparse results prompt */}
-                {isSparseResults && (
+                {isSparseResults && !failedWithNoResults && (
                   <div className="border border-amber-300 bg-amber-50/60 px-4 py-3">
                     <p className="mono-font text-[10px] uppercase tracking-widest text-amber-900">
                       Few results found — try different keywords, or use <strong>;</strong> to search multiple terms at once (e.g. <em>climate; global warming</em>).
@@ -494,7 +552,7 @@ function OpenCITE() {
                 )}
 
                 {/* D3 — external launcher prompt on sparse results */}
-                {isSparseResults && (
+                {isSparseResults && !failedWithNoResults && (
                   <p className="mono-font text-[10px] uppercase tracking-widest text-stone-500">
                     No API results? These external archives may have what you need ↓
                   </p>
@@ -511,17 +569,21 @@ function OpenCITE() {
               Type a topic, hit search. Multiple databases at once.
             </p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-2xl mx-auto">
-              {ADAPTERS.map(a => (
+              {enabledAdapters.map(a => (
                 <div key={a.id} className="border border-stone-400 p-3 text-left">
                   <div className={`mono-font text-[10px] uppercase tracking-widest inline-block ${a.color.bg} ${a.color.text} px-2 py-1 mb-2`}>{a.name}</div>
                   <p className="text-xs text-stone-600 leading-relaxed">{a.tagline}</p>
                 </div>
               ))}
             </div>
-            {!hasAllKeyedSources && (
-              <p className="mono-font text-[10px] uppercase tracking-widest text-amber-900 mt-6">
-                Visit &lsquo;Settings&rsquo; to learn how to enable supplemental sources and custom journals!
-              </p>
+            {offCount > 0 && (
+              <button
+                type="button"
+                onClick={() => { setActivePanel("settings"); window.scrollTo({ top: 0 }); }}
+                className="mt-6 min-h-[44px] text-xs text-amber-900 underline hover:text-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-current"
+              >
+                Add more sources ({offCount} are off) or custom journals
+              </button>
             )}
           </div>
         )}
@@ -540,10 +602,9 @@ export default function App() {
   return (
     <AuthProvider>
       <BillingProvider>
-        <KofiOverlay />
         <OpenCITE />
-        <Analytics />
-        <SpeedInsights />
+        <Analytics beforeSend={withoutSearchQuery} />
+        <SpeedInsights beforeSend={withoutSearchQuery} />
       </BillingProvider>
     </AuthProvider>
   );
